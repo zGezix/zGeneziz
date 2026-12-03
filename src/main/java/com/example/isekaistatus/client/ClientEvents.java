@@ -39,6 +39,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("counter_burst", BurstHud.INSTANCE);
+            event.registerAboveAll("death_fx", DeathScreenOverlay.INSTANCE);
             event.registerAboveAll("datapad", com.example.isekaistatus.client.datapad.DatapadHud.INSTANCE);
         }
 

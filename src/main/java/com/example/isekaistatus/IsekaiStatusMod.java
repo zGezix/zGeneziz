@@ -37,6 +37,9 @@ public class IsekaiStatusMod {
             }
         }
         modEventBus.addListener(this::sendImc);
+        if (ModList.get().isLoaded("hardcorerevival"))
+            modEventBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) ->
+                    com.example.isekaistatus.spawn.HardcoreRevivalCompat.register());
 
         // โหลด addon ของ Plasmo Voice เฉพาะตอนที่ติดตั้ง Plasmo Voice ไว้
         // (แยกคลาสไว้ เพื่อไม่ให้ Java โหลดคลาสของ Plasmo Voice ถ้าไม่มี mod นั้น)

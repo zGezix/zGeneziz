@@ -54,6 +54,13 @@ public final class RespawnHandler {
 
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
 
+    /** ผู้เล่นคนนี้จะไปเกิดที่คริสตัลของทีมไหม (ใช้ตัดสินว่าข้ามสถานะล้มของ Hardcore Revival) */
+    public static boolean hasCrystalRespawn(ServerPlayer player) {
+        if (!IsekaiConfig.RESPAWN_ENABLED.get() || player.isSpectator() || player.level().getLevelData().isHardcore()) return false;
+        PlayerTeam team = player.getScoreboard().getPlayersTeam(player.getScoreboardName());
+        return team != null && SpawnCrystalData.get(player.server).findForTeam(team.getName(), player.level().dimension(), player.blockPosition()) != null;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
@@ -67,6 +74,7 @@ public final class RespawnHandler {
         if (crystal == null) return;
 
         event.setCanceled(true);
+        String cause = player.getCombatTracker().getDeathMessage().getString();
         simulateDeath(player, event.getSource());
 
         GameType prev = player.gameMode.getGameModeForPlayer();
@@ -79,8 +87,8 @@ public final class RespawnHandler {
         player.getPersistentData().put(TAG_PENDING, tag);
 
         player.setGameMode(GameType.SPECTATOR);
-        player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 15));
-        player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("คุณตายแล้ว").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
+        com.example.isekaistatus.network.ModMessages.sendToPlayer(
+                new com.example.isekaistatus.network.DeathFxS2CPacket(crystal.type.ordinal(), ticks, cause), player);
     }
 
     /** ทำสิ่งที่การตายปกติทำ (ข้อความตาย, ดรอปของ, XP, สถิติ) แต่ไม่ให้ขึ้นหน้าจอตาย */
@@ -132,9 +140,7 @@ public final class RespawnHandler {
             return;
         }
         PENDING.put(player.getUUID(), new Pending(left, p.previousMode()));
-        if (left % 20 == 0) {
-            player.displayClientMessage(Component.literal("กำลังเกิดใหม่ในอีก " + (left / 20) + " วินาที...").withStyle(ChatFormatting.GRAY), true);
-        }
+
     }
 
     private static void finishRespawn(ServerPlayer player, GameType mode) {
