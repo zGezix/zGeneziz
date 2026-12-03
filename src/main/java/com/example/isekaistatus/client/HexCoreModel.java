@@ -113,13 +113,6 @@ public final class HexCoreModel {
         box(e, ps, -0.2f, 0.051f, -0.2f, 0.2f, 0.06f, 0.2f, soft, FULL);
     }
 
-    /** เศษผลึก (ตอนคริสตัลสนามแตก) */
-    public static void shard(PoseStack ps, MultiBufferSource buf, float glow) {
-        VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-        bipyramid(e, ps, 4, 0.06f, -0.12f, 0f, 0.14f, argb(glow, 0xEAFBFF), argb(glow, 0x4FB8FF));
-        bipyramid(e, ps, 4, 0.10f, -0.17f, 0f, 0.19f, argb(0.25f * glow, 0x6FD3FF), argb(0.2f * glow, 0x2A7BFF));
-    }
-
     /** คริสตัลสนาม (ไอเทมจัดการสนาม): ผลึกฟ้า + เปลือกเรือง + วงแหวนโคจร 2 วง */
     public static void crystal(PoseStack ps, MultiBufferSource buf, float time, float glow) {
         VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
