@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-version = '3.1.0'
+version = '3.2.0'
 group = 'com.example.isekaistatus'
 
 base {
@@ -61,7 +61,7 @@ dependencies {
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
             minecraft_version: '1.20.1',
-            mod_version: '3.1.0'
+            mod_version: '3.2.0'
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml']) {

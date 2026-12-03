@@ -37,14 +37,4 @@ public class DatapadItem extends Item {
         tip.add(Component.literal("คลิกขวาเพื่อเปิด").withStyle(ChatFormatting.AQUA));
         tip.add(Component.literal("IG • โทร • แชทกลุ่ม • รายชื่อ • กล้อง").withStyle(ChatFormatting.GRAY));
     }
-
-    @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
-            @Override
-            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.example.isekaistatus.client.datapad.DatapadItemRenderer.get();
-            }
-        });
-    }
 }
