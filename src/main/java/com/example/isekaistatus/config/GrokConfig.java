@@ -18,6 +18,8 @@ public final class GrokConfig {
     public static final ForgeConfigSpec.ConfigValue<String> BASE_URL;
     public static final ForgeConfigSpec.ConfigValue<String> MODEL;
     public static final ForgeConfigSpec.BooleanValue JSON_MODE;
+    public static final ForgeConfigSpec.ConfigValue<String> REASONING_EFFORT;
+    public static final ForgeConfigSpec.IntValue MAX_TOKENS;
     public static final ForgeConfigSpec.IntValue TIMEOUT_SECONDS;
     public static final ForgeConfigSpec.ConfigValue<String> ASSISTANT_NAME;
     public static final ForgeConfigSpec.ConfigValue<String> PERSONA;
@@ -61,7 +63,9 @@ public final class GrokConfig {
                 "xAI Grok (คีย์ขึ้นต้น xai-): base_url = https://api.x.ai/v1 , model เช่น grok-3-mini").push("ai");
         API_KEY = b.comment("API key — ห้ามแชร์ให้คนอื่น").define("api_key", "");
         BASE_URL = b.define("base_url", "https://api.groq.com/openai/v1");
-        MODEL = b.comment("Groq: llama-3.3-70b-versatile / openai/gpt-oss-120b / openai/gpt-oss-20b").define("model", "llama-3.3-70b-versatile");
+        MODEL = b.comment("Groq: openai/gpt-oss-120b (แนะนำ) / openai/gpt-oss-20b (เร็วกว่า)").define("model", "openai/gpt-oss-120b");
+        REASONING_EFFORT = b.comment("โมเดลที่คิดก่อนตอบ (gpt-oss): low / medium / high — เว้นว่างถ้า provider/โมเดลไม่รองรับ").define("reasoning_effort", "low");
+        MAX_TOKENS = b.defineInRange("max_tokens", 1024, 64, 8192);
         JSON_MODE = b.comment("ส่ง response_format=json_object (ปิดถ้า provider ไม่รองรับ)").define("json_mode", true);
         TIMEOUT_SECONDS = b.defineInRange("timeout_seconds", 15, 3, 120);
         ASSISTANT_NAME = b.comment("ชื่อที่แสดงหน้าข้อความ เช่น Grok: ...").define("assistant_name", "Grok");

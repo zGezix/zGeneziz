@@ -38,7 +38,9 @@ public final class GrokClient {
         JsonObject body = new JsonObject();
         body.addProperty("model", GrokConfig.MODEL.get());
         body.addProperty("temperature", 0.2);
-        body.addProperty("max_tokens", 400);
+        body.addProperty("max_tokens", GrokConfig.MAX_TOKENS.get());
+        String effort = GrokConfig.REASONING_EFFORT.get();
+        if (effort != null && !effort.isBlank()) body.addProperty("reasoning_effort", effort.trim());
         JsonArray messages = new JsonArray();
         messages.add(message("system", systemPrompt));
         messages.add(message("user", userText));
@@ -59,8 +61,9 @@ public final class GrokClient {
         return HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).thenApply(resp -> {
             if (resp.statusCode() / 100 != 2) throw new AiException(resp.statusCode(), shorten(resp.body()));
             JsonObject json = JsonParser.parseString(resp.body()).getAsJsonObject();
-            String content = json.getAsJsonArray("choices").get(0).getAsJsonObject()
-                    .getAsJsonObject("message").get("content").getAsString();
+            JsonObject msg = json.getAsJsonArray("choices").get(0).getAsJsonObject().getAsJsonObject("message");
+            JsonElement c = msg.get("content");
+            String content = (c == null || c.isJsonNull()) ? "" : c.getAsString();
             return parse(content);
         });
     }

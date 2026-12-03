@@ -4,7 +4,9 @@
 [ai]
 	api_key = "ใส่ API key ของคุณที่นี่"
 	base_url = "https://api.groq.com/openai/v1"
-	model = "llama-3.3-70b-versatile"
+	model = "openai/gpt-oss-120b"
+	reasoning_effort = "low"
+	max_tokens = 1024
 	json_mode = true
 	timeout_seconds = 15
 	assistant_name = "Grok"
