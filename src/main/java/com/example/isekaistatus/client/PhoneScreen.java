@@ -63,9 +63,10 @@ public class PhoneScreen extends Screen {
     @Override
     protected void init() {
         pw = Math.min(380, width - 20);
-        ph = Math.min(262, height - 20);
+        ph = Math.min(262, height - 6);
         left = (width - pw) / 2;
-        top = (height - ph) / 2;
+        top = Math.max(2, (height - ph) / 2);
+        boolean compact = ph < 262;
         texts.clear();
 
         if (!data.op) {
@@ -83,7 +84,7 @@ public class PhoneScreen extends Screen {
         name.setValue(arenaName);
         name.setResponder(v -> arenaName = v);
         addRenderableWidget(name);
-        y += 34;
+        y += compact ? 30 : 34;
         y = stepper(lx, y, colW, "รัศมี", radius, 5, 2, 128, v -> radius = v);
         y = stepper(lx, y, colW, "ความสูง", height, 4, 2, 256, v -> height = v);
         // สิ่งปลูกสร้าง
@@ -93,9 +94,9 @@ public class PhoneScreen extends Screen {
         String pn = font.plainSubstrByWidth(presetName(), 52);
         text(lx + colW - 46 - font.width(pn) / 2, y + 4, (presetIdx == 0 ? "§8" : "§b") + pn, 0xFFFFFFFF);
         btn(lx + colW - 18, y, 18, 16, "›", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + 1) % total; rebuildWidgets(); });
-        y += 20;
+        y += compact ? 18 : 20;
         btn(lx, y + 2, colW, 18, "⚔  สร้างสนามรอบตัวฉัน", FlatButton.Style.PRIMARY, () -> sendB("arena_here", arenaName, presetId(), radius, height));
-        y += 30;
+        y += compact ? 24 : 30;
 
         BlockPos c1 = data.corner1, c2 = data.corner2;
         text(lx, y + 12, "§b● §7มุม 1  §f" + (c1 == null ? "§8-" : c1.getX() + ", " + c1.getY() + ", " + c1.getZ()), 0xFFFFFFFF);

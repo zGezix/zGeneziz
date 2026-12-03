@@ -59,24 +59,34 @@ public class ArenaCoreScreen extends Screen {
         return addRenderableWidget(new FlatButton(x, y, w, h, label, st, b -> r.run()));
     }
 
+    private boolean compact;
+    private int cardH = 120;
+
     @Override
     protected void init() {
         pw = 270;
-        ph = info.hereName.isEmpty() ? 202 : 252;
+        boolean here = !info.hereName.isEmpty();
+        // คำนวณความสูงตามเนื้อหาจริง ให้พอดีจอทุกขนาด GUI
+        int full = 30 + 34 + 40 + 20 + 16 + 26 + (here ? 37 : 0) + 6;
+        compact = full + 8 > height;
+        int row = compact ? 18 : 20;
+        ph = compact ? 26 + 30 + row * 3 + 24 + (here ? 34 : 0) + 6 : full;
         left = (width - pw) / 2;
-        top = (height - ph) / 2;
+        top = Math.max(2, (height - ph) / 2);
+        cardH = Math.min(120, ph - 42);
         texts.clear();
-        int x = left + 80, w = pw - 92, y = top + 30;
+        int x = left + 80, w = pw - 92, y = top + (compact ? 26 : 30);
 
-        text(x, y, "§7ชื่อสนาม §8(เว้นว่าง = อัตโนมัติ)");
-        EditBox box = new EditBox(font, x, y + 11, w, 16, Component.literal("name"));
+        if (!compact) text(x, y, "§7ชื่อสนาม §8(เว้นว่าง = อัตโนมัติ)");
+        EditBox box = new EditBox(font, x, compact ? y : y + 11, w, 16, Component.literal("name"));
         box.setMaxLength(16);
         box.setValue(name);
         box.setResponder(v -> name = v);
+        box.setHint(Component.literal("ชื่อสนาม (เว้นว่าง = อัตโนมัติ)"));
         addRenderableWidget(box);
-        y += 34;
-        y = stepper(x, y, w, "รัศมี", radius, 2, 128, v -> radius = v);
-        y = stepper(x, y, w, "ความสูง", height, 3, 256, v -> height = v);
+        y += compact ? 20 : 34;
+        y = stepper(x, y, w, "รัศมี", radius, 2, 128, v -> radius = v) - 20 + row;
+        y = stepper(x, y, w, "ความสูง", height, 3, 256, v -> height = v) - 20 + row;
         text(x, y + 4, "§7สิ่งปลูกสร้าง");
         int total = info.presets.size() + 1;
         int bx = x + 48;
@@ -84,18 +94,20 @@ public class ArenaCoreScreen extends Screen {
         String pn = font.plainSubstrByWidth(presetName(), w - 48 - 44);
         text(bx + 20 + (w - 48 - 40) / 2 - font.width(pn) / 2, y + 4, (presetIdx == 0 ? "§8" : "§b§l") + pn);
         btn(x + w - 18, y, 18, 16, "›", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + 1) % total; rebuildWidgets(); });
-        y += 20;
-        text(x, y + 2, "§8ขนาดสนาม " + (radius * 2 + 1) + " × " + (radius * 2 + 1) + " บล็อก");
-        y += 16;
+        y += row;
+        if (!compact) {
+            text(x, y + 2, "§8ขนาดสนาม " + (radius * 2 + 1) + " × " + (radius * 2 + 1) + " บล็อก");
+            y += 16;
+        }
         btn(x, y, w, 18, "บันทึก (ใช้ตอนโยน)", FlatButton.Style.PRIMARY, () -> {
             send("core_save", name, radius, height);
             onClose();
         });
-        y += 26;
+        y += compact ? 24 : 26;
 
-        if (!info.hereName.isEmpty()) {
+        if (here) {
             text(left + 12, y, "§l§b✦ คุณยืนอยู่ในสนาม §f" + info.hereName);
-            y += 13;
+            y += compact ? 11 : 13;
             btn(left + 12, y, (pw - 30) / 2, 18, "แก้สนามนี้เป็นค่าด้านบน", FlatButton.Style.NORMAL, () -> {
                 send("core_apply", info.hereName, radius, height);
                 onClose();
@@ -123,13 +135,13 @@ public class ArenaCoreScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float pt) {
         renderBackground(g);
         UiTheme.panel(g, font, left, top, pw, ph, "⬡ ARENA CORE", openedAt);
-        UiTheme.card(g, left + 10, top + 32, 60, 120);
+        UiTheme.card(g, left + 10, top + 32, 60, cardH);
 
         // โมเดล Core หมุนโชว์ด้านซ้าย
         float t = (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + pt;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(left + 40, top + 92, 100);
+        ps.translate(left + 40, top + 32 + cardH / 2f, 100);
         ps.scale(46, -46, 46);
         ps.mulPose(Axis.XP.rotationDegrees(25));
         ps.mulPose(Axis.YP.rotationDegrees(t * 1.5f));
