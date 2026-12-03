@@ -25,7 +25,9 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -43,25 +45,28 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = IsekaiStatusMod.MOD_ID)
 public final class ArenaServer {
     private static Map<UUID, String> inArena = new HashMap<>();
-    private static Map<UUID, Integer> lastSent = new LinkedHashMap<>();
+    private static ArenaPlayersS2CPacket lastPacket = new ArenaPlayersS2CPacket(new ArrayList<>());
+    private static String lastKey = "";
     private static int tick = 0;
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if (++tick % 10 != 0) return;
+        if (++tick % 5 != 0) return;
         MinecraftServer server = event.getServer();
         ArenaData data = ArenaData.get(server);
 
         Map<UUID, String> now = new HashMap<>();
-        Map<UUID, Integer> payload = new LinkedHashMap<>();
+        Map<String, List<ArenaPlayersS2CPacket.Fighter>> fighters = new LinkedHashMap<>();
+        for (ArenaData.Arena a : data.all()) fighters.put(a.name(), new ArrayList<>());
         if (!data.all().isEmpty()) {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 if (p.isSpectator()) continue;
                 ArenaData.Arena a = data.find(p.level().dimension(), p.position());
                 if (a == null) continue;
                 now.put(p.getUUID(), a.name());
-                payload.put(p.getUUID(), p.experienceLevel);
+                fighters.get(a.name()).add(new ArenaPlayersS2CPacket.Fighter(p.getUUID(), p.getScoreboardName(),
+                        p.experienceLevel, p.getHealth(), p.getMaxHealth()));
             }
         }
 
@@ -72,7 +77,7 @@ public final class ArenaServer {
                 if (p != null) {
                     p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 30, 10));
                     p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(e.getValue()).withStyle(ChatFormatting.GRAY)));
-                    p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("⚔ สนามประลอง ⚔").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
+                    p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("⚔ สนามประลอง ⚔").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)));
                     p.level().playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.4f, 1.4f);
                 }
             }
@@ -85,16 +90,30 @@ public final class ArenaServer {
         }
         inArena = now;
 
-        if (!payload.equals(lastSent) || tick % 40 == 0) {
-            lastSent = payload;
-            ArenaPlayersS2CPacket packet = new ArenaPlayersS2CPacket(payload);
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) ModMessages.sendToPlayer(packet, p);
+        // ป้ายลอยฟ้าเหนือกลางสนาม (สูงกว่าเพดานสนาม 3 บล็อก)
+        List<ArenaPlayersS2CPacket.ArenaView> views = new ArrayList<>();
+        StringBuilder key = new StringBuilder();
+        for (ArenaData.Arena a : data.all()) {
+            List<ArenaPlayersS2CPacket.Fighter> f = fighters.get(a.name());
+            if (f.isEmpty()) continue;
+            var b = a.box();
+            float width = (float) Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+            views.add(new ArenaPlayersS2CPacket.ArenaView(a.name(), a.dimension().location().toString(),
+                    (b.minX + b.maxX) / 2, b.maxY + 3, (b.minZ + b.maxZ) / 2, width, f));
+            key.append(a.name());
+            for (ArenaPlayersS2CPacket.Fighter x : f) key.append(x.id()).append(Math.round(x.health() * 2)).append(x.level());
+        }
+        String k = key.toString();
+        if (!k.equals(lastKey) || tick % 40 == 0) {
+            lastKey = k;
+            lastPacket = new ArenaPlayersS2CPacket(views);
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) ModMessages.sendToPlayer(lastPacket, p);
         }
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) ModMessages.sendToPlayer(new ArenaPlayersS2CPacket(lastSent), p);
+        if (event.getEntity() instanceof ServerPlayer p) ModMessages.sendToPlayer(lastPacket, p);
     }
 
     @SubscribeEvent
