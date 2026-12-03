@@ -103,11 +103,45 @@ public final class ArenaServer {
             key.append(a.name());
             for (ArenaPlayersS2CPacket.Fighter x : f) key.append(x.id()).append(Math.round(x.health() * 2)).append(x.level());
         }
+        playEffects(server, data, fighters);
+
         String k = key.toString();
         if (!k.equals(lastKey) || tick % 40 == 0) {
             lastKey = k;
             lastPacket = new ArenaPlayersS2CPacket(views);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) ModMessages.sendToPlayer(lastPacket, p);
+        }
+    }
+
+    private static final Map<String, Long> LAST_EFFECT = new HashMap<>();
+
+    /** เล่นเอฟเฟกต์ Effekseer กลางสนาม ผ่านคำสั่ง /spawnaaaparticle (ไม่ต้องคอมไพล์กับ AAA Particles) */
+    private static void playEffects(MinecraftServer server, ArenaData data, Map<String, List<ArenaPlayersS2CPacket.Fighter>> fighters) {
+        if (!com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT_ENABLED.get()) return;
+        if (server.getCommands().getDispatcher().getRoot().getChild("spawnaaaparticle") == null) return;
+        long now = System.currentTimeMillis();
+        long interval = (long) (com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT_INTERVAL.get() * 1000);
+        for (ArenaData.Arena a : data.all()) {
+            if (fighters.get(a.name()).isEmpty()) {
+                LAST_EFFECT.remove(a.name());
+                continue;
+            }
+            Long last = LAST_EFFECT.get(a.name());
+            if (last != null && now - last < interval) continue;
+            LAST_EFFECT.put(a.name(), now);
+            net.minecraft.server.level.ServerLevel level = server.getLevel(a.dimension());
+            if (level == null) continue;
+            var b = a.box();
+            int cx = (int) Math.floor((b.minX + b.maxX) / 2), cz = (int) Math.floor((b.minZ + b.maxZ) / 2);
+            int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+            double y = net.minecraft.util.Mth.clamp(ground, b.minY, b.maxY - 1);
+            float width = (float) Math.min(b.maxX - b.minX, b.maxZ - b.minZ);
+            float scale = net.minecraft.util.Mth.clamp(width / 14f, 0.6f, 3f);
+            var src = server.createCommandSourceStack().withLevel(level)
+                    .withPosition(new net.minecraft.world.phys.Vec3(cx + 0.5, y + 0.02, cz + 0.5))
+                    .withRotation(net.minecraft.world.phys.Vec2.ZERO).withPermission(4).withSuppressedOutput();
+            String effect = com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT.get().replace("\"", "");
+            server.getCommands().performPrefixedCommand(src, "spawnaaaparticle \"" + effect + "\" " + String.format(java.util.Locale.ROOT, "%.2f", scale));
         }
     }
 

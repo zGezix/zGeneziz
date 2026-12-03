@@ -38,7 +38,7 @@ import java.util.UUID;
 public final class ArenaHologram {
     private static final int SEGMENTS = 12;
     private static final int FULL = LightTexture.FULL_BRIGHT;
-    private static final float CARD_W = 128, CARD_H = 44, GAP = 34;
+    private static final float CARD_W = 176, CARD_H = 48, GAP = 34;
 
     // ธีมฟ้า-น้ำเงิน
     private static final int NAVY = 0x0B2545, PANEL = 0x13315C, SKY = 0x4FC3F7, ICE = 0xB8ECFF, DEEP = 0x061A33;
@@ -174,19 +174,26 @@ public final class ArenaHologram {
         rect(vc, m, fx - 1.5f, -15.5f, fx + 31.5f, 15.5f, -0.6f, argb(appear, SKY));
         rect(vc, m, fx, -14, fx + 30, 14, -0.8f, argb(appear, NAVY));
 
-        // หลอดเลือด
-        float bx0 = left ? -w2 + 42 : -w2 + 8, bx1 = left ? w2 - 8 : w2 - 42, by0 = 1, by1 = 12;
-        rect(vc, m, bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, -0.6f, argb(appear, DEEP));
-        float segW = (bx1 - bx0) / SEGMENTS;
-        for (int i = 0; i < SEGMENTS; i++) {
-            // ฝั่งขวาเติมจากขวาไปซ้าย (หันหน้าเข้าหากันแบบเกมต่อสู้)
-            int idx = left ? i : SEGMENTS - 1 - i;
-            float sx0 = bx0 + i * segW + 0.7f, sx1 = bx0 + (i + 1) * segW - 0.7f;
-            float segStart = idx / (float) SEGMENTS, segEnd = (idx + 1) / (float) SEGMENTS;
-            int col = gradient(idx / (float) (SEGMENTS - 1));
-            rect(vc, m, sx0, by0, sx1, by1, -0.8f, argb(appear, darken(col, 0.22f)));
-            drawFill(vc, m, sx0, sx1, by0, by1, st.chip, segStart, segEnd, left, -1.0f, argb(0.85f * appear, 0xFFFFFF));
-            drawFill(vc, m, sx0, sx1, by0, by1, st.shown, segStart, segEnd, left, -1.2f, argb(appear, col));
+        // หลอดเลือด: หลอดเดียวยาวต่อเนื่อง (ฝั่งขวาเติมจากขวาไปซ้าย หันเข้าหากันแบบเกมต่อสู้)
+        float bx0 = left ? -w2 + 44 : -w2 + 8, bx1 = left ? w2 - 8 : w2 - 44, by0 = -3, by1 = 7;
+        rect(vc, m, bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, -0.6f, argb(appear, SKY));
+        rect(vc, m, bx0 - 1, by0 - 1, bx1 + 1, by1 + 1, -0.8f, argb(appear, DEEP));
+        float bw = bx1 - bx0;
+        int col = gradient(1f - st.shown);                 // เลือดเยอะ = เขียว, น้อย = แดง
+        float chipW = bw * st.chip, fillW = bw * st.shown;
+        if (left) {
+            rect(vc, m, bx0, by0, bx0 + chipW, by1, -1.0f, argb(0.85f * appear, 0xFFFFFF));
+            rect(vc, m, bx0, by0, bx0 + fillW, by1, -1.2f, argb(appear, col));
+            rect(vc, m, bx0, by0, bx0 + fillW, by0 + 3, -1.4f, argb(0.35f * appear, 0xFFFFFF));
+        } else {
+            rect(vc, m, bx1 - chipW, by0, bx1, by1, -1.0f, argb(0.85f * appear, 0xFFFFFF));
+            rect(vc, m, bx1 - fillW, by0, bx1, by1, -1.2f, argb(appear, col));
+            rect(vc, m, bx1 - fillW, by0, bx1, by0 + 3, -1.4f, argb(0.35f * appear, 0xFFFFFF));
+        }
+        // ขีดแบ่งทุก 25%
+        for (int q = 1; q < 4; q++) {
+            float tx = bx0 + bw * q / 4f;
+            rect(vc, m, tx - 0.4f, by0, tx + 0.4f, by1, -1.6f, argb(0.35f * appear, DEEP));
         }
 
         // ป้ายเลเวล
@@ -201,18 +208,20 @@ public final class ArenaHologram {
         texRect(face, ps, fx + 1, -13, fx + 29, 13, -1.0f, 8 / 64f, 8 / 64f, 16 / 64f, 16 / 64f, fc);
         texRect(face, ps, fx + 0.5f, -13.5f, fx + 29.5f, 13.5f, -1.2f, 40 / 64f, 8 / 64f, 48 / 64f, 16 / 64f, fc);
 
-        // ข้อความ
+        // ข้อความ: ชื่ออยู่บรรทัดบน, ตัวเลขเลือดอยู่ใต้หลอด — ไม่ทับกัน
         if (appear > 0.15f) {
+            float maxName = bw;
             String name = f.name();
-            if (font.width(name) > 60) name = font.plainSubstrByWidth(name, 56) + "..";
-            String hp = String.format("%.0f/%.0f", f.health(), f.maxHealth());
+            if (font.width(name) > maxName) name = font.plainSubstrByWidth(name, (int) maxName - 8) + "..";
+            String hp = formatHp(f.health()) + " / " + formatHp(f.maxHealth());
             int hpCol = ratio > 0.5f ? 0x7CFC8A : ratio > 0.25f ? 0xFFC14D : 0xFF5A5A;
+            float nameY = -17, hpY = 10;
             if (left) {
-                text(ps, buf, font, name, bx0, -12, false, argb(appear, 0xFFFFFF));
-                text(ps, buf, font, hp, bx1 - font.width(hp), -12, false, argb(appear, hpCol));
+                text(ps, buf, font, name, bx0, nameY, false, argb(appear, 0xFFFFFF));
+                text(ps, buf, font, hp, bx1 - font.width(hp), hpY, false, argb(appear, hpCol));
             } else {
-                text(ps, buf, font, hp, bx0, -12, false, argb(appear, hpCol));
-                text(ps, buf, font, name, bx1 - font.width(name), -12, false, argb(appear, 0xFFFFFF));
+                text(ps, buf, font, name, bx1 - font.width(name), nameY, false, argb(appear, 0xFFFFFF));
+                text(ps, buf, font, hp, bx0, hpY, false, argb(appear, hpCol));
             }
             String lv = String.valueOf(Math.min(f.level(), 999));
             ps.pushPose();
@@ -223,6 +232,11 @@ public final class ArenaHologram {
             ps.popPose();
         }
         ps.popPose();
+    }
+
+    private static String formatHp(float v) {
+        if (v >= 10000) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1000f);
+        return String.valueOf(Math.round(v));
     }
 
     private static void drawFill(VertexConsumer vc, Matrix4f m, float sx0, float sx1, float by0, float by1,

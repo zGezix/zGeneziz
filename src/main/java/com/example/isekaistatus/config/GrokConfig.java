@@ -50,6 +50,11 @@ public final class GrokConfig {
     public static final ForgeConfigSpec.BooleanValue RESPAWN_ENABLED;
     public static final ForgeConfigSpec.IntValue SPECTATOR_SECONDS;
 
+    // ---- Arena effect ----
+    public static final ForgeConfigSpec.BooleanValue ARENA_EFFECT_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> ARENA_EFFECT;
+    public static final ForgeConfigSpec.DoubleValue ARENA_EFFECT_INTERVAL;
+
     // ---- Replies ----
     public static final Map<String, ForgeConfigSpec.ConfigValue<String>> REPLIES = new LinkedHashMap<>();
 
@@ -105,6 +110,12 @@ public final class GrokConfig {
         b.push("respawn");
         RESPAWN_ENABLED = b.comment("เปิดระบบตายแล้วเกิดที่คริสตัลของทีม").define("enabled", true);
         SPECTATOR_SECONDS = b.comment("เวลาที่เป็น spectator ก่อนเกิดใหม่").defineInRange("spectator_seconds", 5, 0, 120);
+        b.pop();
+
+        b.comment("เอฟเฟกต์ Effekseer กลางสนามประลอง (ต้องมี mod AAA Particles + AAA Particles Command)").push("arena");
+        ARENA_EFFECT_ENABLED = b.define("effect_enabled", true);
+        ARENA_EFFECT = b.comment("ไฟล์ assets/<namespace>/effeks/<ชื่อ>.efkefc").define("effect", "isekaistatus:arena_center");
+        ARENA_EFFECT_INTERVAL = b.comment("เล่นซ้ำทุกกี่วินาทีระหว่างมีคนในสนาม").defineInRange("effect_interval_seconds", 4.5, 1.0, 60.0);
         b.pop();
 
         b.comment("ข้อความตอบกลับของแต่ละ action (แก้ได้ตามใจ)").push("replies");
