@@ -52,12 +52,16 @@ public final class PhoneServer {
         List<String[]> arenas = new ArrayList<>();
         List<PhoneDataS2CPacket.TeamInfo> teams = new ArrayList<>();
         List<String> players = new ArrayList<>();
+        List<String[]> presets = new ArrayList<>();
         if (op) {
+            for (com.example.isekaistatus.arena.ArenaStructures.Preset pr : com.example.isekaistatus.arena.ArenaStructures.presets())
+                presets.add(new String[]{pr.id(), pr.display()});
             for (ArenaData.Arena a : ArenaData.get(p.server).all()) {
                 AABB b = a.box();
                 arenas.add(new String[]{a.name(), a.dimension().location().getPath() + "  "
                         + (int) b.minX + "," + (int) b.minY + "," + (int) b.minZ + " → "
-                        + (int) (b.maxX - 1) + "," + (int) (b.maxY - 1) + "," + (int) (b.maxZ - 1)});
+                        + (int) (b.maxX - 1) + "," + (int) (b.maxY - 1) + "," + (int) (b.maxZ - 1),
+                        com.example.isekaistatus.arena.ArenaStructures.display(com.example.isekaistatus.arena.ArenaStructures.current(p.server, a.name()))});
             }
             for (PlayerTeam t : p.getScoreboard().getPlayerTeams()) {
                 Integer col = t.getColor().getColor();
@@ -69,7 +73,7 @@ public final class PhoneServer {
         }
         Corners c = CORNERS.get(p.getUUID());
         ModMessages.sendToPlayer(new PhoneDataS2CPacket(open, op, VoiceCommandService.canUse(p), arenas, teams, players,
-                c == null ? null : c.a(), c == null ? null : c.b()), p);
+                c == null ? null : c.a(), c == null ? null : c.b(), presets), p);
     }
 
     public static void handle(ServerPlayer p, String action, String a, String b, int n1, int n2) {
@@ -95,6 +99,7 @@ public final class PhoneServer {
                 ArenaData.get(p.server).put(name, p.level().dimension(), c.offset(-r, -2, -r), c.offset(r, h, r));
                 ok(p, "สร้างสนาม " + name + " (รัศมี " + r + ", สูง " + h + ") แล้ว");
                 com.example.isekaistatus.core.CrystalBurstEntity.spawn(p);
+                if (!b.isEmpty() && !b.equals("none")) ok(p, com.example.isekaistatus.arena.ArenaStructures.place(p.server, name, b));
             }
             case "arena_corners" -> {
                 Corners c = CORNERS.get(p.getUUID());
@@ -106,6 +111,7 @@ public final class PhoneServer {
                     CORNERS.remove(p.getUUID());
                     ok(p, "สร้างสนาม " + name + " จากมุมที่เลือกแล้ว");
                     com.example.isekaistatus.core.CrystalBurstEntity.spawn(p);
+                    if (!b.isEmpty() && !b.equals("none")) ok(p, com.example.isekaistatus.arena.ArenaStructures.place(p.server, name, b));
                 }
             }
             case "arena_remove" -> {
@@ -124,6 +130,7 @@ public final class PhoneServer {
                 }
             }
             case "corners_clear" -> CORNERS.remove(p.getUUID());
+            case "arena_structure" -> ok(p, com.example.isekaistatus.arena.ArenaStructures.place(p.server, a, b));
             case "core_save" -> {
                 ItemStack core = p.getMainHandItem().getItem() instanceof com.example.isekaistatus.core.ArenaCoreItem ? p.getMainHandItem()
                         : p.getOffhandItem().getItem() instanceof com.example.isekaistatus.core.ArenaCoreItem ? p.getOffhandItem() : ItemStack.EMPTY;
@@ -131,6 +138,7 @@ public final class PhoneServer {
                 core.getOrCreateTag().putInt("ArenaRadius", Mth.clamp(n1, 2, 128));
                 core.getOrCreateTag().putInt("ArenaHeight", Mth.clamp(n2, 3, 256));
                 core.getOrCreateTag().putString("ArenaName", clean(a, ""));
+                core.getOrCreateTag().putString("ArenaPreset", b == null ? "none" : b);
                 ok(p, "บันทึกค่า Arena Core แล้ว (รัศมี " + Mth.clamp(n1, 2, 128) + ", สูง " + Mth.clamp(n2, 3, 256) + ")");
                 return;
             }
@@ -143,6 +151,8 @@ public final class PhoneServer {
                     int r = Mth.clamp(n1, 2, 128), h = Mth.clamp(n2, 3, 256);
                     data.put(ar.name(), ar.dimension(), c.offset(-r, -2, -r), c.offset(r, h, r));
                     ok(p, "แก้สนาม " + a + " แล้ว (รัศมี " + r + ", สูง " + h + ")");
+                    if (b != null && !b.isEmpty() && !b.equals(com.example.isekaistatus.arena.ArenaStructures.current(p.server, a)))
+                        ok(p, com.example.isekaistatus.arena.ArenaStructures.place(p.server, a, b));
                     break;
                 }
                 return;

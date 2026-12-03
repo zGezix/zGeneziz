@@ -212,7 +212,7 @@ public final class DatapadServer {
             case "contact_add" -> {
                 String num = DatapadData.normalize(a.getString("num"));
                 String alias = clean(a.getString("alias"), 32);
-                if (num == null) { toast(p, "เบอร์ต้องมี 10 หลัก"); return; }
+                if (num == null) { toast(p, "เบอร์ต้องมี 5 หลัก"); return; }
                 if (num.equals(d.numbers.get(me))) { toast(p, "นี่คือเบอร์ของคุณเอง"); return; }
                 if (!d.byNumber.containsKey(num)) { toast(p, "ไม่พบเบอร์นี้ในระบบ"); return; }
                 if (alias.isEmpty()) alias = num;
@@ -299,7 +299,7 @@ public final class DatapadServer {
             }
             case "post_del" -> {
                 DatapadData.Post po = findPost(d, a.getInt("id"));
-                if (po == null || !(po.author.equals(me) || p.hasPermissions(2))) return;
+                if (po == null || !po.author.equals(me)) return;
                 d.posts.remove(po);
                 deleteImage(server, po.image);
                 d.setDirty();
@@ -307,7 +307,7 @@ public final class DatapadServer {
             }
             case "story_del" -> {
                 int id = a.getInt("id");
-                d.stories.removeIf(s -> s.id == id && (s.author.equals(me) || p.hasPermissions(2)));
+                d.stories.removeIf(s -> s.id == id && s.author.equals(me));
                 d.setDirty();
                 refreshAll(server);
             }
@@ -319,6 +319,7 @@ public final class DatapadServer {
             }
             case "call_accept" -> CallManager.accept(p);
             case "call_end" -> CallManager.hangUp(server, me);
+            case "call_mute" -> { CallManager.toggleMute(p); return; }
             default -> { return; }
         }
         sync(p);

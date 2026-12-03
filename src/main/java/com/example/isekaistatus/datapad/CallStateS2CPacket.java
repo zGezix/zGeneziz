@@ -11,22 +11,22 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 public class CallStateS2CPacket {
-    public final int state; public final String name, number; public final long elapsed;
+    public final int state; public final String name, number; public final long elapsed; public final boolean muted;
 
-    public CallStateS2CPacket(int state, String name, String number, long elapsed) {
-        this.state = state; this.name = name; this.number = number; this.elapsed = elapsed;
+    public CallStateS2CPacket(int state, String name, String number, long elapsed, boolean muted) {
+        this.state = state; this.name = name; this.number = number; this.elapsed = elapsed; this.muted = muted;
     }
 
     public CallStateS2CPacket(FriendlyByteBuf buf) {
-        state = buf.readVarInt(); name = buf.readUtf(64); number = buf.readUtf(32); elapsed = buf.readLong();
+        state = buf.readVarInt(); name = buf.readUtf(64); number = buf.readUtf(32); elapsed = buf.readLong(); muted = buf.readBoolean();
     }
 
     public void toBytes(FriendlyByteBuf buf) {
-        buf.writeVarInt(state); buf.writeUtf(name, 64); buf.writeUtf(number, 32); buf.writeLong(elapsed);
+        buf.writeVarInt(state); buf.writeUtf(name, 64); buf.writeUtf(number, 32); buf.writeLong(elapsed); buf.writeBoolean(muted);
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.example.isekaistatus.client.datapad.DatapadClient.onCall(state, name, number, elapsed));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.example.isekaistatus.client.datapad.DatapadClient.onCall(state, name, number, elapsed, muted));
         ctx.get().setPacketHandled(true);
     }
 }

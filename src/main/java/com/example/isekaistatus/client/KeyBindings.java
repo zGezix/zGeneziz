@@ -17,10 +17,6 @@ public class KeyBindings {
             KEY_OPEN_STATUS, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KEY_CATEGORY
     );
 
-    public static final KeyMapping CALL_ACCEPT_KEY = new KeyMapping(
-            "key.isekaistatus.call_accept", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, KEY_CATEGORY
-    );
-
     public static final KeyMapping CALL_END_KEY = new KeyMapping(
             "key.isekaistatus.call_end", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, KEY_CATEGORY
     );

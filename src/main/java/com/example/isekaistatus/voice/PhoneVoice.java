@@ -101,8 +101,9 @@ final class PhoneVoice {
     }
 
     private void forward(VoicePlayer speaker, long seq, byte[] data) {
-        UUID partner = CallManager.activePartner(speaker.getInstance().getUuid());
-        if (partner == null) return;
+        UUID me = speaker.getInstance().getUuid();
+        UUID partner = CallManager.activePartner(me);
+        if (partner == null || CallManager.isMuted(me)) return;
         ServerDirectSource s = source(partner, speaker);
         if (s != null) s.sendAudioFrame(data, seq);
     }

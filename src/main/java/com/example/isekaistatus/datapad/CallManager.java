@@ -41,6 +41,17 @@ public final class CallManager {
 
     public static boolean busy(UUID id) { return CALLS.containsKey(id); }
 
+    private static final java.util.Set<UUID> MUTED = ConcurrentHashMap.newKeySet();
+
+    public static boolean isMuted(UUID id) { return MUTED.contains(id); }
+
+    public static void toggleMute(ServerPlayer p) {
+        Call c = CALLS.get(p.getUUID());
+        if (c == null) return;
+        if (!MUTED.remove(p.getUUID())) MUTED.add(p.getUUID());
+        sendState(p.server, c);
+    }
+
     public static void start(ServerPlayer caller, UUID calleeId) {
         MinecraftServer server = caller.server;
         DatapadData d = DatapadData.get(server);
@@ -78,6 +89,8 @@ public final class CallManager {
     private static void end(MinecraftServer server, Call c) {
         CALLS.remove(c.caller, c);
         CALLS.remove(c.callee, c);
+        MUTED.remove(c.caller);
+        MUTED.remove(c.callee);
         DatapadData d = DatapadData.get(server);
         boolean missed = !c.active;
         d.addCall(c.caller, c.callee, true, missed);
@@ -86,7 +99,7 @@ public final class CallManager {
         for (UUID u : new UUID[]{c.caller, c.callee}) {
             ServerPlayer p = server.getPlayerList().getPlayer(u);
             if (p != null) {
-                ModMessages.sendToPlayer(new CallStateS2CPacket(IDLE, "", "", 0), p);
+                ModMessages.sendToPlayer(new CallStateS2CPacket(IDLE, "", "", 0, false), p);
                 DatapadServer.refresh(p);
             }
         }
@@ -101,9 +114,9 @@ public final class CallManager {
         long elapsed = c.active ? System.currentTimeMillis() - c.started : 0;
         ServerPlayer a = server.getPlayerList().getPlayer(c.caller), b = server.getPlayerList().getPlayer(c.callee);
         if (a != null) ModMessages.sendToPlayer(new CallStateS2CPacket(c.active ? ACTIVE : OUTGOING,
-                d.display(c.caller, c.callee), d.numbers.getOrDefault(c.callee, ""), elapsed), a);
+                d.display(c.caller, c.callee), d.numbers.getOrDefault(c.callee, ""), elapsed, MUTED.contains(c.caller)), a);
         if (b != null) ModMessages.sendToPlayer(new CallStateS2CPacket(c.active ? ACTIVE : INCOMING,
-                d.display(c.callee, c.caller), d.numbers.getOrDefault(c.caller, ""), elapsed), b);
+                d.display(c.callee, c.caller), d.numbers.getOrDefault(c.caller, ""), elapsed, MUTED.contains(c.callee)), b);
     }
 
     @SubscribeEvent

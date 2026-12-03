@@ -47,13 +47,69 @@ public final class ComboBurst {
     private static final List<Pending> KNOCKDOWNS = new ArrayList<>();
     private static final Map<UUID, Long> IFRAME = new HashMap<>();
 
-    /** i-frame: คนที่เพิ่งกดระเบิดไม่โดนดาเมจชั่วครู่ */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    private static final String IFRAME_TAG = "isekaistatus_iframe";
+
+    /** อยู่ในช่วง i-frame ไหม */
+    public static boolean inIframe(net.minecraft.world.entity.Entity e) {
+        Long until = IFRAME.get(e.getUUID());
+        return until != null && System.currentTimeMillis() < until;
+    }
+
+    private static void startIframe(ServerPlayer p) {
+        IFRAME.put(p.getUUID(), System.currentTimeMillis() + (long) (GrokConfig.BURST_IFRAME.get() * 1000));
+        if (!p.isInvulnerable()) {
+            p.setInvulnerable(true);              // vanilla: hurt() คืน false ก่อนทุกอย่าง (ไม่ดาเมจ/ไม่ฮิต/ไม่น็อคแบ็ค)
+            p.getPersistentData().putBoolean(IFRAME_TAG, true);
+        }
+        p.invulnerableTime = Math.max(p.invulnerableTime, 20);
+    }
+
+    private static void endIframe(ServerPlayer p) {
+        IFRAME.remove(p.getUUID());
+        if (p.getPersistentData().getBoolean(IFRAME_TAG)) {
+            p.getPersistentData().remove(IFRAME_TAG);
+            p.setInvulnerable(false);
+        }
+    }
+
+    private static void dodged(net.minecraft.world.entity.LivingEntity e) {
+        if (e.level() instanceof ServerLevel sl && e.tickCount % 3 == 0) {
+            sl.sendParticles(ParticleTypes.END_ROD, e.getX(), e.getY() + 1, e.getZ(), 6, 0.3, 0.5, 0.3, 0.05);
+            sl.playSound(null, e.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.15f, 2.0f);
+        }
+    }
+
+    /** i-frame: ไม่โดนดาเมจ ไม่โดนฮิต ไม่น็อคแบ็ค (กันทุกชั้น เผื่อ Epic Fight ส่งดาเมจทางอื่น) */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
-        Long until = IFRAME.get(event.getEntity().getUUID());
-        if (until == null) return;
-        if (System.currentTimeMillis() < until) event.setCanceled(true);
-        else IFRAME.remove(event.getEntity().getUUID());
+        if (inIframe(event.getEntity())) { event.setCanceled(true); dodged(event.getEntity()); }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onHurtIframe(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (inIframe(event.getEntity())) { event.setAmount(0); event.setCanceled(true); }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onDamageIframe(net.minecraftforge.event.entity.living.LivingDamageEvent event) {
+        if (inIframe(event.getEntity())) { event.setAmount(0); event.setCanceled(true); }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onKnockIframe(net.minecraftforge.event.entity.living.LivingKnockBackEvent event) {
+        if (inIframe(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTickIframe(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (p.getPersistentData().getBoolean(IFRAME_TAG) && !inIframe(p)) endIframe(p);
+        else if (inIframe(p)) p.invulnerableTime = Math.max(p.invulnerableTime, 10);
+    }
+
+    @SubscribeEvent
+    public static void onLoginIframe(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && p.getPersistentData().getBoolean(IFRAME_TAG)) endIframe(p);
     }
 
     public static int charges(ServerPlayer p) {
@@ -102,7 +158,7 @@ public final class ComboBurst {
         if (cd != null && now - cd < 800) return;
         COOLDOWN.put(p.getUUID(), now);
         setCharges(p, cur - 1, false);
-        IFRAME.put(p.getUUID(), now + (long) (GrokConfig.BURST_IFRAME.get() * 1000));
+        startIframe(p);
 
         ServerLevel level = p.serverLevel();
         Vec3 c = p.position();
@@ -122,19 +178,23 @@ public final class ComboBurst {
         }
 
         playEffect(level, c);
-        level.playSound(null, p.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.5f, 1.6f);
-        level.playSound(null, p.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.PLAYERS, 0.6f, 1.2f);
     }
 
     private static void playEffect(ServerLevel level, Vec3 c) {
         float r = (float) (double) GrokConfig.BURST_RADIUS.get();
         com.example.isekaistatus.core.BurstShatterEntity.spawn(level, c, r);
-        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1, c.z, 60, r * 0.25, 0.6, r * 0.25, 0.25);
-        level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 0.5, c.z, 50, r * 0.3, 0.3, r * 0.3, 0.2);
+        // ฝุ่นที่ถูกคลื่นกระแทกปัดออก
+        for (int i = 0; i < 36; i++) {
+            double th = i * Math.PI * 2 / 36;
+            double dx = Math.cos(th), dz = Math.sin(th);
+            level.sendParticles(ParticleTypes.CLOUD, c.x + dx * r * 0.35, c.y + 0.2, c.z + dz * r * 0.35, 0, dx, 0.05, dz, 0.55);
+            level.sendParticles(ParticleTypes.POOF, c.x + dx * r * 0.7, c.y + 0.15, c.z + dz * r * 0.7, 0, dx, 0.02, dz, 0.35);
+        }
         level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
-        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
-        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GLASS_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 0.7f);
-        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.8f);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y + 1, c.z, 40, r * 0.3, 0.6, r * 0.3, 0.5);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM, net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 1.35f);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, net.minecraft.sounds.SoundSource.PLAYERS, 0.45f, 1.5f);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.TRIDENT_THUNDER, net.minecraft.sounds.SoundSource.PLAYERS, 0.25f, 1.8f);
     }
 
     // ---------- ล้มนอนหลังกระเด็นไปแล้วนิดนึง ----------

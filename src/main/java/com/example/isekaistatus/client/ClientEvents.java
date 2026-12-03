@@ -57,7 +57,6 @@ public class ClientEvents {
         public static void onKeyRegister(RegisterKeyMappingsEvent event) {
             event.register(KeyBindings.OPEN_STATUS_KEY);
             event.register(KeyBindings.BURST_KEY);
-            event.register(KeyBindings.CALL_ACCEPT_KEY);
             event.register(KeyBindings.CALL_END_KEY);
         }
 

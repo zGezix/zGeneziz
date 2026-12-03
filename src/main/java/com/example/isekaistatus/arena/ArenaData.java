@@ -42,6 +42,8 @@ public class ArenaData extends SavedData {
     }
 
     public boolean remove(String name) {
+        net.minecraft.server.MinecraftServer srv = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (srv != null && arenas.containsKey(name)) ArenaStructures.clear(srv, name);
         boolean r = arenas.remove(name) != null;
         if (r) setDirty();
         return r;

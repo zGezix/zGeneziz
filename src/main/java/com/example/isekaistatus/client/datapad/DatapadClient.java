@@ -30,11 +30,12 @@ public final class DatapadClient {
     public static int callState;
     public static String callName = "", callNumber = "";
     public static long callStart;
+    public static boolean callMuted;
 
     public record Toast(int type, String title, String body, long at) {}
     public static final List<Toast> TOASTS = new ArrayList<>();
 
-    private static boolean capturePending, prevHideGui;
+    private static boolean capturePending, unusedHide;
     private static int captureDelay;
     private static BufferedImage captured;
     private static int ringTick;
@@ -75,23 +76,30 @@ public final class DatapadClient {
         if (open) op("sync");
     }
 
-    public static void onCall(int st, String name, String number, long elapsed) {
+    public static void onCall(int st, String name, String number, long elapsed, boolean muted) {
+        boolean wasIdle = callState == CallManager.IDLE;
+        callMuted = muted;
         callState = st;
         callName = name;
         callNumber = number;
         callStart = System.currentTimeMillis() - elapsed;
         ringTick = 0;
-        if (Minecraft.getInstance().screen instanceof DatapadScreen s) s.onCallChanged();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof DatapadScreen s) s.onCallChanged();
+        else if (st == CallManager.INCOMING && wasIdle && mc.screen == null && mc.player != null)
+            mc.setScreen(new DatapadScreen(DatapadScreen.App.PHONE));   // สายเข้า → เปิด Datapad ให้รับ
     }
 
     // ---------- กล้อง ----------
+    /** เปิดช่องมองภาพ: หันกล้องได้ก่อน แล้วค่อยคลิกถ่าย */
     public static void startCapture() {
-        Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(null);
-        prevHideGui = mc.options.hideGui;
-        mc.options.hideGui = true;
+        Minecraft.getInstance().setScreen(new CameraScreen());
+    }
+
+    /** CameraScreen สั่งถ่าย (รอ 2 เฟรมให้ช่องมองภาพหายไปก่อน) */
+    static void shoot() {
         capturePending = true;
-        captureDelay = 4;
+        captureDelay = 2;
     }
 
     @SubscribeEvent
@@ -106,7 +114,11 @@ public final class DatapadClient {
             IsekaiStatusMod.LOGGER.error("[Datapad] capture failed", t);
             captured = null;
         }
-        mc.options.hideGui = prevHideGui;
+    }
+
+    @SubscribeEvent
+    public static void onFov(net.minecraftforge.client.event.ComputeFovModifierEvent e) {
+        if (Minecraft.getInstance().screen instanceof CameraScreen c) e.setNewFovModifier(e.getFovModifier() / c.zoom());
     }
 
     @SubscribeEvent
@@ -118,13 +130,11 @@ public final class DatapadClient {
         if (captured != null) {
             BufferedImage img = captured;
             captured = null;
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_LOOM_TAKE_RESULT, 1.6f));
             DatapadScreen s = new DatapadScreen(null);
             s.openCompose(img);
             mc.setScreen(s);
         }
 
-        while (KeyBindings.CALL_ACCEPT_KEY.consumeClick()) if (callState == CallManager.INCOMING) op("call_accept");
         while (KeyBindings.CALL_END_KEY.consumeClick()) if (callState != CallManager.IDLE) op("call_end");
 
         ringTick++;

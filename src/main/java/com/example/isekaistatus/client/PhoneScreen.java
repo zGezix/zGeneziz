@@ -20,7 +20,7 @@ import java.util.List;
 public class PhoneScreen extends Screen {
     private PhoneDataS2CPacket data;
     private String arenaName;
-    private int radius = 15, height = 16, scroll = 0;
+    private int radius = 15, height = 16, scroll = 0, presetIdx = 0;
     private int pw, ph, left, top;
     private final long openedAt = System.currentTimeMillis();
     private final List<Object[]> texts = new ArrayList<>();
@@ -40,6 +40,18 @@ public class PhoneScreen extends Screen {
         ModMessages.sendToServer(new PhoneActionC2SPacket(action, a, "", n1, n2));
     }
 
+    private void sendB(String action, String a, String b, int n1, int n2) {
+        ModMessages.sendToServer(new PhoneActionC2SPacket(action, a, b, n1, n2));
+    }
+
+    private String presetId() {
+        return presetIdx <= 0 || presetIdx > data.presets.size() ? "none" : data.presets.get(presetIdx - 1)[0];
+    }
+
+    private String presetName() {
+        return presetIdx <= 0 || presetIdx > data.presets.size() ? "ไม่มี" : data.presets.get(presetIdx - 1)[1];
+    }
+
     private void text(int x, int y, String s, int color) {
         texts.add(new Object[]{x, y, s, color});
     }
@@ -51,7 +63,7 @@ public class PhoneScreen extends Screen {
     @Override
     protected void init() {
         pw = Math.min(380, width - 20);
-        ph = Math.min(236, height - 20);
+        ph = Math.min(262, height - 20);
         left = (width - pw) / 2;
         top = (height - ph) / 2;
         texts.clear();
@@ -74,13 +86,21 @@ public class PhoneScreen extends Screen {
         y += 34;
         y = stepper(lx, y, colW, "รัศมี", radius, 5, 2, 128, v -> radius = v);
         y = stepper(lx, y, colW, "ความสูง", height, 4, 2, 256, v -> height = v);
-        btn(lx, y + 2, colW, 18, "⚔  สร้างสนามรอบตัวฉัน", FlatButton.Style.PRIMARY, () -> send("arena_here", arenaName, radius, height));
+        // สิ่งปลูกสร้าง
+        text(lx, y + 4, "§7สิ่งปลูกสร้าง", 0xFFFFFFFF);
+        int total = data.presets.size() + 1;
+        btn(lx + colW - 92, y, 18, 16, "‹", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + total - 1) % total; rebuildWidgets(); });
+        String pn = font.plainSubstrByWidth(presetName(), 52);
+        text(lx + colW - 46 - font.width(pn) / 2, y + 4, (presetIdx == 0 ? "§8" : "§b") + pn, 0xFFFFFFFF);
+        btn(lx + colW - 18, y, 18, 16, "›", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + 1) % total; rebuildWidgets(); });
+        y += 20;
+        btn(lx, y + 2, colW, 18, "⚔  สร้างสนามรอบตัวฉัน", FlatButton.Style.PRIMARY, () -> sendB("arena_here", arenaName, presetId(), radius, height));
         y += 30;
 
         BlockPos c1 = data.corner1, c2 = data.corner2;
         text(lx, y + 12, "§b● §7มุม 1  §f" + (c1 == null ? "§8-" : c1.getX() + ", " + c1.getY() + ", " + c1.getZ()), 0xFFFFFFFF);
         text(lx, y + 22, "§b● §7มุม 2  §f" + (c2 == null ? "§8-" : c2.getX() + ", " + c2.getY() + ", " + c2.getZ()), 0xFFFFFFFF);
-        FlatButton make = btn(lx, y + 34, colW - 40, 16, "สร้างจากมุม", FlatButton.Style.NORMAL, () -> send("arena_corners", arenaName, 0, 0));
+        FlatButton make = btn(lx, y + 34, colW - 40, 16, "สร้างจากมุม", FlatButton.Style.NORMAL, () -> sendB("arena_corners", arenaName, presetId(), 0, 0));
         make.active = c1 != null && c2 != null;
         btn(lx + colW - 36, y + 34, 36, 16, "ล้าง", FlatButton.Style.GHOST, () -> send("corners_clear", "", 0, 0)).active = c1 != null;
         cornerY = y;
@@ -97,8 +117,10 @@ public class PhoneScreen extends Screen {
             String[] a = data.arenas.get(scroll + i);
             int ry = listTop + i * rowH;
             text(rx + 6, ry + 4, "§f§l" + a[0], 0xFFFFFFFF);
-            text(rx + 6, ry + 14, "§8" + font.plainSubstrByWidth(a[1], colW - 78), 0xFFFFFFFF);
-            btn(rx + colW - 66, ry + 5, 30, 16, "ไป", FlatButton.Style.NORMAL, () -> send("arena_tp", a[0], 0, 0));
+            String st = a.length > 2 && !a[2].equals("ไม่มี") ? "§b🏛 " + a[2] : "§8" + a[1];
+            text(rx + 6, ry + 14, font.plainSubstrByWidth(st, colW - 104), 0xFFFFFFFF);
+            btn(rx + colW - 99, ry + 5, 30, 16, "ไป", FlatButton.Style.NORMAL, () -> send("arena_tp", a[0], 0, 0));
+            btn(rx + colW - 66, ry + 5, 30, 16, presetIdx == 0 ? "ล้าง" : "เสก", FlatButton.Style.GHOST, () -> sendB("arena_structure", a[0], presetId(), 0, 0));
             btn(rx + colW - 33, ry + 5, 30, 16, "ลบ", FlatButton.Style.DANGER, () -> send("arena_remove", a[0], 0, 0));
         }
         listRows = Math.min(rows, data.arenas.size() - scroll);
@@ -132,7 +154,7 @@ public class PhoneScreen extends Screen {
         }
         super.render(g, mouseX, mouseY, pt);
         for (Object[] t : texts) g.drawString(font, (String) t[2], (int) t[0], (int) t[1], (int) t[3], false);
-        g.drawCenteredString(font, "§8คลิกขวาบล็อกด้วยคริสตัล = เลือกมุม  ·  ย่อ + คลิกขวา = เปิดหน้านี้", width / 2, top + ph - 16, 0xFFFFFFFF);
+        g.drawCenteredString(font, "§8เลือกสิ่งปลูกสร้างทางซ้าย แล้วกด \"เสก\" ที่สนาม  ·  วางไฟล์ Axiom (.nbt) ใน config/isekaistatus/arena_presets", width / 2, top + ph - 16, 0xFFFFFFFF);
     }
 
     @Override

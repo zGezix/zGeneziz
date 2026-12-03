@@ -15,6 +15,9 @@ public final class EpicFightIntegration {
 
     public static void register(IEventBus modBus) {
         modBus.addListener(EpicFightIntegration::onSkillBuild);
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient())
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                    (yesman.epicfight.api.client.forgeevent.PrepareModelEvent ev) -> EfFirstPersonFix.onPrepare(ev));
     }
 
     private static void onSkillBuild(SkillBuildEvent event) {

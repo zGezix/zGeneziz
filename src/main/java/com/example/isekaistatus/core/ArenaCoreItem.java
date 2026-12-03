@@ -43,6 +43,11 @@ public class ArenaCoreItem extends Item {
         return stack.getOrCreateTag().getString("ArenaName");
     }
 
+    public static String preset(ItemStack stack) {
+        String p = stack.getOrCreateTag().getString("ArenaPreset");
+        return p.isEmpty() ? "none" : p;
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -65,7 +70,8 @@ public class ArenaCoreItem extends Item {
                 hh = (int) Math.round(b.maxY - b.minY - 3);
             }
             com.example.isekaistatus.network.ModMessages.sendToPlayer(new com.example.isekaistatus.network.CoreConfigS2CPacket(
-                    radius(stack), height(stack), name(stack), hn, hr, hh), sp);
+                    radius(stack), height(stack), name(stack), hn, hr, hh, preset(stack),
+                    com.example.isekaistatus.arena.ArenaStructures.presets().stream().map(pr -> new String[]{pr.id(), pr.display()}).toList()), sp);
             return InteractionResultHolder.success(stack);
         }
         ThrownArenaCore thrown = new ThrownArenaCore(level, player);
@@ -82,6 +88,8 @@ public class ArenaCoreItem extends Item {
         String n = name(stack);
         tooltip.add(Component.literal("สนาม: " + (n.isEmpty() ? "(ตั้งชื่ออัตโนมัติ)" : n)).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("รัศมี " + radius(stack) + " · สูง " + height(stack) + " บล็อก").withStyle(ChatFormatting.AQUA));
+        if (!preset(stack).equals("none"))
+            tooltip.add(Component.literal("สิ่งปลูกสร้าง: " + com.example.isekaistatus.arena.ArenaStructures.display(preset(stack))).withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("คลิกขวา: โยนเพื่อสร้างสนามประลอง").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("ย่อ + คลิกขวา: ตั้งค่า / แก้หรือลบสนามที่ยืนอยู่").withStyle(ChatFormatting.GRAY));
     }

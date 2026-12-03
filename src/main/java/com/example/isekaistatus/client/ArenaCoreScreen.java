@@ -24,7 +24,7 @@ public class ArenaCoreScreen extends Screen {
 
     private final CoreConfigS2CPacket info;
     private String name;
-    private int radius, height;
+    private int radius, height, presetIdx;
     private int pw, ph, left, top;
     private final List<Object[]> texts = new ArrayList<>();
     private final long openedAt = System.currentTimeMillis();
@@ -35,10 +35,20 @@ public class ArenaCoreScreen extends Screen {
         this.name = info.name;
         this.radius = info.hereName.isEmpty() ? info.radius : info.hereRadius;
         this.height = info.hereName.isEmpty() ? info.height : info.hereHeight;
+        this.presetIdx = 0;
+        for (int i = 0; i < info.presets.size(); i++) if (info.presets.get(i)[0].equals(info.preset)) presetIdx = i + 1;
     }
 
     private void send(String action, String a, int n1, int n2) {
-        ModMessages.sendToServer(new PhoneActionC2SPacket(action, a, "", n1, n2));
+        ModMessages.sendToServer(new PhoneActionC2SPacket(action, a, presetId(), n1, n2));
+    }
+
+    private String presetId() {
+        return presetIdx <= 0 || presetIdx > info.presets.size() ? "none" : info.presets.get(presetIdx - 1)[0];
+    }
+
+    private String presetName() {
+        return presetIdx <= 0 || presetIdx > info.presets.size() ? "ไม่มี" : info.presets.get(presetIdx - 1)[1];
     }
 
     private void text(int x, int y, String s) {
@@ -52,7 +62,7 @@ public class ArenaCoreScreen extends Screen {
     @Override
     protected void init() {
         pw = 270;
-        ph = info.hereName.isEmpty() ? 182 : 232;
+        ph = info.hereName.isEmpty() ? 202 : 252;
         left = (width - pw) / 2;
         top = (height - ph) / 2;
         texts.clear();
@@ -67,6 +77,14 @@ public class ArenaCoreScreen extends Screen {
         y += 34;
         y = stepper(x, y, w, "รัศมี", radius, 2, 128, v -> radius = v);
         y = stepper(x, y, w, "ความสูง", height, 3, 256, v -> height = v);
+        text(x, y + 4, "§7สิ่งปลูกสร้าง");
+        int total = info.presets.size() + 1;
+        int bx = x + 48;
+        btn(bx, y, 18, 16, "‹", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + total - 1) % total; rebuildWidgets(); });
+        String pn = font.plainSubstrByWidth(presetName(), w - 48 - 44);
+        text(bx + 20 + (w - 48 - 40) / 2 - font.width(pn) / 2, y + 4, (presetIdx == 0 ? "§8" : "§b§l") + pn);
+        btn(x + w - 18, y, 18, 16, "›", FlatButton.Style.NORMAL, () -> { presetIdx = (presetIdx + 1) % total; rebuildWidgets(); });
+        y += 20;
         text(x, y + 2, "§8ขนาดสนาม " + (radius * 2 + 1) + " × " + (radius * 2 + 1) + " บล็อก");
         y += 16;
         btn(x, y, w, 18, "บันทึก (ใช้ตอนโยน)", FlatButton.Style.PRIMARY, () -> {

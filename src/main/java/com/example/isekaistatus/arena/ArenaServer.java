@@ -180,6 +180,19 @@ public final class ArenaServer {
                                     ctx.getSource().sendSuccess(() -> Component.literal(ok ? "ลบสนาม " + name + " แล้ว" : "ไม่พบสนามชื่อ " + name), true);
                                     return ok ? 1 : 0;
                                 })))
+                .then(Commands.literal("structure")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                        ArenaData.get(ctx.getSource().getServer()).all().stream().map(ArenaData.Arena::name), b))
+                                .then(Commands.argument("preset", StringArgumentType.greedyString())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(
+                                                java.util.stream.Stream.of("none"), ArenaStructures.presets().stream().map(ArenaStructures.Preset::id)), b))
+                                        .executes(ctx -> {
+                                            String msg = ArenaStructures.place(ctx.getSource().getServer(),
+                                                    StringArgumentType.getString(ctx, "name"), StringArgumentType.getString(ctx, "preset").trim());
+                                            ctx.getSource().sendSuccess(() -> Component.literal(msg), true);
+                                            return 1;
+                                        }))))
                 .then(Commands.literal("list").executes(ctx -> {
                     var all = ArenaData.get(ctx.getSource().getServer()).all();
                     if (all.isEmpty()) {

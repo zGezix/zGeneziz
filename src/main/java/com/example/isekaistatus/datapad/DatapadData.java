@@ -60,7 +60,7 @@ public class DatapadData extends SavedData {
         String n = numbers.get(id);
         if (n != null) return n;
         do {
-            n = String.format("08%d-%03d-%04d", rnd.nextInt(10), rnd.nextInt(1000), rnd.nextInt(10000));
+            n = String.format("%05d", rnd.nextInt(100000));
         } while (byNumber.containsKey(n));
         numbers.put(id, n);
         byNumber.put(n, id);
@@ -70,8 +70,7 @@ public class DatapadData extends SavedData {
 
     public static String normalize(String raw) {
         String d = raw == null ? "" : raw.replaceAll("[^0-9]", "");
-        if (d.length() != 10) return null;
-        return d.substring(0, 3) + "-" + d.substring(3, 6) + "-" + d.substring(6);
+        return d.length() == 5 ? d : null;
     }
 
     public Map<String, String> contactsOf(UUID id) {
@@ -224,6 +223,27 @@ public class DatapadData extends SavedData {
             s.id = c.getInt("id"); s.author = c.getUUID("a"); s.image = c.getString("i"); s.time = c.getLong("t");
             d.stories.add(s);
         }
+        d.migrateNumbers();
         return d;
+    }
+
+    /** เปลี่ยนเบอร์แบบเก่า (10 หลัก) เป็น 5 หลัก พร้อมแก้รายชื่อติดต่อของทุกคน */
+    private void migrateNumbers() {
+        Map<String, String> remap = new HashMap<>();
+        Random rnd = new Random();
+        for (UUID u : new ArrayList<>(numbers.keySet())) {
+            String old = numbers.get(u);
+            if (old.matches("\\d{5}")) continue;
+            byNumber.remove(old);
+            numbers.remove(u);
+            remap.put(old, ensureNumber(u, rnd));
+        }
+        if (remap.isEmpty()) return;
+        for (LinkedHashMap<String, String> ct : contacts.values()) {
+            LinkedHashMap<String, String> copy = new LinkedHashMap<>(ct);
+            ct.clear();
+            copy.forEach((num, alias) -> ct.put(remap.getOrDefault(num, num), alias.equals(num) ? remap.getOrDefault(num, num) : alias));
+        }
+        setDirty();
     }
 }

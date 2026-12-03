@@ -15,17 +15,16 @@ public final class DatapadHud implements IGuiOverlay {
     @Override
     public void render(ForgeGui gui, GuiGraphics g, float pt, int sw, int sh) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui || mc.player == null) return;
+        if (mc.options.hideGui || mc.player == null || mc.screen instanceof CameraScreen) return;
         Font f = mc.font;
         int y = 6;
         long now = System.currentTimeMillis();
         if (DatapadClient.callState != CallManager.IDLE) {
-            String acc = KeyBindings.CALL_ACCEPT_KEY.getTranslatedKeyMessage().getString();
             String end = KeyBindings.CALL_END_KEY.getTranslatedKeyMessage().getString();
             String line1, line2;
             int accent;
             switch (DatapadClient.callState) {
-                case CallManager.INCOMING -> { line1 = "สายเข้า  " + DatapadClient.callName; line2 = "[" + acc + "] รับสาย    [" + end + "] ปฏิเสธ"; accent = 0xFF55E08A; }
+                case CallManager.INCOMING -> { line1 = "สายเข้า  " + DatapadClient.callName; line2 = "เปิด Datapad เพื่อรับสาย    [" + end + "] ปฏิเสธ"; accent = 0xFF55E08A; }
                 case CallManager.OUTGOING -> { line1 = "กำลังโทรหา " + DatapadClient.callName + dots(now); line2 = "[" + end + "] ยกเลิก"; accent = 0xFF4FC3F7; }
                 default -> { line1 = "● ในสาย  " + DatapadClient.callName + "   " + DatapadScreen.duration(now - DatapadClient.callStart); line2 = "[" + end + "] วางสาย"; accent = 0xFF55E08A; }
             }

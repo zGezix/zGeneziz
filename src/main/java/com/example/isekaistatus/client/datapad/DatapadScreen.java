@@ -31,9 +31,9 @@ import static com.example.isekaistatus.client.datapad.Ui.*;
 
 /** Datapad — Celestix OS: แท็บเล็ตกระจกใส + บล็อกปุ่มด้านขวา */
 public class DatapadScreen extends Screen {
-    enum App { HOME, IG, COMPOSE, COMMENTS, STORY, PHONE, CHATS, CHAT, GROUP_NEW, CONTACTS, CONTACT_EDIT, SETTINGS }
+    public enum App { HOME, IG, COMPOSE, COMMENTS, STORY, PHONE, CHATS, CHAT, GROUP_NEW, CONTACTS, CONTACT_EDIT, SETTINGS }
 
-    public static final String OS_VERSION = "Celestix OS 3.2";
+    public static final String OS_VERSION = "Celestix OS 3.3";
     private static final int S_PRIMARY = 0, S_GOOD = 1, S_DANGER = 2, S_GHOST = 3, S_IG = 4;
     private static final int CTRL = 88;
     private static final String[] DAYS = {"จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"};
@@ -86,7 +86,7 @@ public class DatapadScreen extends Screen {
         DatapadClient.op("sync");
     }
 
-    private boolean hasHeader() { return app != App.HOME && app != App.STORY; }
+    private boolean hasHeader() { return app != App.HOME && app != App.STORY && !(app == App.PHONE && DatapadClient.callState != CallManager.IDLE); }
 
     private void layoutContent() {
         cx = sx + 8; cw = sw - 16;
@@ -151,8 +151,8 @@ public class DatapadScreen extends Screen {
             case CONTACT_EDIT -> {
                 fieldW = Math.min(cw - 20, 240); fieldX = cx + (cw - fieldW) / 2;
                 fieldY = cy + 52; field2Y = cy + 90;
-                input = field(fieldX, fieldY, fieldW, 12, "08x-xxx-xxxx", editNum != null && k1.isEmpty() ? editNum : k1);
-                input.setFilter(s -> s.matches("[0-9\\- ]*"));
+                input = field(fieldX, fieldY, fieldW, 5, "เช่น 48213", editNum != null && k1.isEmpty() ? editNum : k1);
+                input.setFilter(s -> s.matches("[0-9]*"));
                 if (editNum != null) input.setEditable(false);
                 String alias = k2;
                 if (editNum != null && alias.isEmpty())
@@ -175,6 +175,7 @@ public class DatapadScreen extends Screen {
 
     void onCallChanged() {
         if (DatapadClient.callState == CallManager.INCOMING || DatapadClient.callState == CallManager.OUTGOING) setApp(App.PHONE);
+        else if (app == App.PHONE && minecraft != null) buildWidgets(false);
     }
 
     void flash(String msg) { flashMsg = msg; flashAt = System.currentTimeMillis(); }
@@ -710,7 +711,7 @@ public class DatapadScreen extends Screen {
             avatar(g, cardX + 7, y + 5, 14, author);
             g.drawString(font, author, cardX + 27, y + 4, TEXT, false);
             text(g, font, ago(p.getLong("t")), cardX + 27, y + 14, DIM, 0.75f);
-            if (p.getBoolean("mine") || op)
+            if (p.getBoolean("mine"))
                 btn(g, cardX + cardW - 34, y + 5, 28, 13, "ลบ", S_GHOST, () -> { CompoundTag d = new CompoundTag(); d.putInt("id", id); DatapadClient.op("post_del", d); }, mx, my, true);
             int iy = y + 24, ix = cardX + 6;
             rrect(g, ix, iy, iw, ih, 4, 0xFF05080D);
@@ -790,7 +791,7 @@ public class DatapadScreen extends Screen {
         hits.add(new Hit(sx + 2, sy + 2, 30, 12, false, this::back));
         hit(cx, cy + 20, cw / 3, ch - 20, () -> { if (storyIdx > 0) { storyIdx--; storyStart = System.currentTimeMillis(); } });
         hit(cx + cw / 3, cy + 20, cw - cw / 3, ch - 20, this::nextStory);
-        if (s.getBoolean("mine") || DatapadClient.state.getBoolean("op")) {
+        if (s.getBoolean("mine")) {
             int id = s.getInt("id");
             btn(g, cx + cw - 34, cy + 9, 32, 13, "ลบ", S_DANGER, () -> {
                 CompoundTag d = new CompoundTag(); d.putInt("id", id); DatapadClient.op("story_del", d); setApp(App.IG);
@@ -956,46 +957,122 @@ public class DatapadScreen extends Screen {
         scrollbar = null;
         long now = System.currentTimeMillis();
         int st = DatapadClient.callState;
-        boolean active = st == CallManager.ACTIVE;
-        g.fillGradient(sx + 1, sy + 39, sx + sw - 1, sy + sh - 1, active ? 0x5516A35A : 0x552A5BFF, 0x00000000);
-        int mid = cx + cw / 2, ay = cy + 8;
-        if (!active) for (int k = 0; k < 3; k++) {
-            float p = ((now + k * 400) % 1200) / 1200f;
-            ring(g, mid, ay + 24, 24 + p * 18, 1.5f, alpha(st == CallManager.INCOMING ? GREEN : CYAN, (1 - p) * 0.7f));
+        boolean active = st == CallManager.ACTIVE, incoming = st == CallManager.INCOMING;
+        int c1 = active ? 0xFF0E5A3A : incoming ? 0xFF16306E : 0xFF14284A, c2 = 0xFF050A12;
+        int top = sy + 14;
+        g.fillGradient(sx + 1, top, sx + sw - 1, sy + sh - 1, c1, c2);
+        // แสงออโรราเคลื่อนที่
+        float t = (now % 8000) / 8000f * Mth2.TWO_PI;
+        int glow = active ? GREEN : incoming ? 0xFF4F8CFF : CYAN;
+        for (int i = 6; i > 0; i--) {
+            circle(g, sx + sw * (0.3f + 0.12f * (float) Math.sin(t)), top + 40, 20 + i * 14, alpha(glow, 0.03f));
+            circle(g, sx + sw * (0.75f + 0.1f * (float) Math.cos(t * 1.3f)), sy + sh - 30, 16 + i * 12, alpha(0xFF9C7BFF, 0.025f));
         }
-        else ring(g, mid, ay + 24, 27, 1.5f, alpha(GREEN, 0.8f));
-        avatar(g, mid - 24, ay, 48, DatapadClient.callName.isEmpty() ? "?" : DatapadClient.callName);
-        textC(g, font, fit(font, DatapadClient.callName, (int) (cw / 1.6f)), mid, ay + 56, TEXT, 1.6f);
-        textC(g, font, DatapadClient.callNumber, mid, ay + 72, SUB, 0.9f);
+        int mid = sx + sw / 2;
+        // หัว
+        text(g, font, "CELESTIX CALL", sx + 10, top + 6, alpha(TEXT, 0.7f), 0.7f);
+        text(g, font, "ผ่าน Plasmo Voice", sx + sw - 10 - font.width("ผ่าน Plasmo Voice") * 0.7f, top + 6, alpha(TEXT, 0.55f), 0.7f);
+
+        int ay = top + 22, ar = 28;
+        int acx = mid, acy = ay + ar;
+        if (active) {
+            // วงคลื่นเสียงรอบรูป
+            int bars = 40;
+            for (int i = 0; i < bars; i++) {
+                double a = i * Math.PI * 2 / bars;
+                float amp = DatapadClient.callMuted ? 0.15f : (float) (0.35 + 0.65 * Math.abs(Math.sin(now / 140.0 + i * 0.7) * Math.sin(now / 330.0 + i * 0.31)));
+                float r0 = ar + 4, r1 = ar + 5 + amp * 9;
+                for (float rr = r0; rr < r1; rr += 1f)
+                    g.fill(Math.round(acx + (float) Math.cos(a) * rr), Math.round(acy + (float) Math.sin(a) * rr),
+                            Math.round(acx + (float) Math.cos(a) * rr) + 1, Math.round(acy + (float) Math.sin(a) * rr) + 1, alpha(GREEN, 0.85f - (rr - r0) / 14f));
+            }
+        } else {
+            for (int k = 0; k < 3; k++) {
+                float p = ((now + k * 450) % 1350) / 1350f;
+                ring(g, acx, acy, ar + 3 + p * 20, 1.5f, alpha(glow, (1 - p) * 0.8f));
+            }
+        }
+        ring(g, acx, acy, ar + 2, 1.5f, alpha(0xFFFFFFFF, 0.5f));
+        avatar(g, acx - ar, acy - ar, ar * 2, DatapadClient.callName.isEmpty() ? "?" : DatapadClient.callName);
+
+        int ty = acy + ar + 10;
+        textC(g, font, fit(font, DatapadClient.callName, (int) (sw / 1.8f)), mid, ty, TEXT, 1.8f);
+        textC(g, font, DatapadClient.callNumber, mid, ty + 18, SUB, 0.85f);
         String status = switch (st) {
-            case CallManager.INCOMING -> "สายเรียกเข้า";
+            case CallManager.INCOMING -> "สายเรียกเข้า…";
             case CallManager.OUTGOING -> "กำลังโทร" + ".".repeat((int) (now / 400 % 4));
             default -> duration(now - DatapadClient.callStart);
         };
-        textC(g, font, status, mid, ay + 84, active ? GREEN : ICE, active ? 1.3f : 1f);
-        int by = ay + 104, r = 15;
-        if (st == CallManager.INCOMING) {
-            roundCall(g, mid - 50, by, r, false, () -> DatapadClient.op("call_end"), mx, my, "ปฏิเสธ");
-            roundCall(g, mid + 50, by, r, true, () -> DatapadClient.op("call_accept"), mx, my, "รับสาย");
-        } else roundCall(g, mid, by, r, false, () -> DatapadClient.op("call_end"), mx, my, "วางสาย");
-        String acc = KeyBindings.CALL_ACCEPT_KEY.getTranslatedKeyMessage().getString(), end = KeyBindings.CALL_END_KEY.getTranslatedKeyMessage().getString();
-        textC(g, font, "รับ [" + acc + "]  •  วาง [" + end + "]  •  ปรับเสียง: V → ระดับเสียง → โทรศัพท์", mid, by + 30, DIM, 0.75f);
+        if (active) {
+            int pw = font.width(status) + 26;
+            rrect(g, mid - pw / 2, ty + 29, pw, 14, 7, 0x3317E07A);
+            circle(g, mid - pw / 2f + 8, ty + 36, 2.5f, now / 500 % 2 == 0 ? GREEN : alpha(GREEN, 0.4f));
+            g.drawString(font, status, mid - pw / 2 + 14, ty + 32, GREEN, false);
+        } else textC(g, font, status, mid, ty + 32, ICE, 1f);
+
+        int by = sy + sh - 34;
+        if (incoming) {
+            float bob = (float) Math.abs(Math.sin(now / 250.0)) * 3;
+            callCircle(g, mid - 60, by, 16, RED, false, "ปฏิเสธ", () -> DatapadClient.op("call_end"), mx, my, 0);
+            callCircle(g, mid + 60, by - (int) bob, 16, GREEN, true, "รับสาย", () -> DatapadClient.op("call_accept"), mx, my, 0);
+        } else if (active) {
+            boolean mu = DatapadClient.callMuted;
+            smallCircle(g, mid - 78, by - 2, mu ? "ไมค์ปิด" : "ปิดไมค์", mu, () -> DatapadClient.op("call_mute"), mx, my, 0);
+            smallCircle(g, mid - 38, by - 2, "ข้อความ", false, () -> {
+                String num = DatapadClient.callNumber;
+                if (isContact(num)) { convId = null; dmNum = num; dmTitle = DatapadClient.callName; setApp(App.CHAT); onState(); }
+                else flash("ยังไม่ได้เมมเบอร์นี้");
+            }, mx, my, 1);
+            smallCircle(g, mid + 38, by - 2, "ระดับเสียง", false, () -> flash("ปรับเสียงสาย: กด V → ระดับเสียง → โทรศัพท์"), mx, my, 2);
+            smallCircle(g, mid + 78, by - 2, "ย่อ", false, () -> setApp(App.HOME), mx, my, 3);
+            callCircle(g, mid, by, 16, RED, false, "วางสาย", () -> DatapadClient.op("call_end"), mx, my, 0);
+        } else {
+            callCircle(g, mid, by, 16, RED, false, "ยกเลิก", () -> DatapadClient.op("call_end"), mx, my, 0);
+        }
         contentH = ch;
     }
 
-    private void roundCall(GuiGraphics g, int cxp, int cyp, int r, boolean accept, Runnable run, int mx, int my, String label) {
+    private static final class Mth2 { static final float TWO_PI = (float) (Math.PI * 2); }
+
+    private void callCircle(GuiGraphics g, int cxp, int cyp, int r, int col, boolean accept, String label, Runnable run, int mx, int my, int unused) {
         boolean hov = Math.hypot(mx - cxp, my - cyp) <= r;
-        circle(g, cxp, cyp, r + (hov ? 1 : 0), accept ? (hov ? 0xFF4BE896 : GREEN) : (hov ? 0xFFFF7088 : RED));
-        if (accept) handset(g, cxp, cyp, 0.9f, 0xFFFFFFFF);
+        circle(g, cxp, cyp, r + 4, alpha(col, hov ? 0.35f : 0.18f));
+        circle(g, cxp, cyp, r + (hov ? 1 : 0), hov ? lighten(col) : col);
+        if (accept) handset(g, cxp, cyp, 0.95f, 0xFFFFFFFF);
         else {
             g.pose().pushPose();
             g.pose().translate(cxp, cyp, 0);
             g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(135));
-            handset(g, 0, 0, 0.9f, 0xFFFFFFFF);
+            handset(g, 0, 0, 0.95f, 0xFFFFFFFF);
             g.pose().popPose();
         }
-        textC(g, font, label, cxp, cyp + r + 4, SUB, 0.8f);
-        hit(cxp - r, cyp - r, r * 2, r * 2, run);
+        textC(g, font, label, cxp, cyp + r + 6, TEXT, 0.8f);
+        hits.add(new Hit(cxp - r - 3, cyp - r - 3, r * 2 + 6, r * 2 + 6, false, run));
+    }
+
+    /** ปุ่มกลมเล็กในสาย: 0 ไมค์, 1 ข้อความ, 2 เสียง, 3 ย่อ */
+    private void smallCircle(GuiGraphics g, int cxp, int cyp, String label, boolean on, Runnable run, int mx, int my, int icon) {
+        int r = 11;
+        boolean hov = Math.hypot(mx - cxp, my - cyp) <= r;
+        circle(g, cxp, cyp, r, on ? 0xEEFFFFFF : alpha(0xFFFFFFFF, hov ? 0.28f : 0.14f));
+        int ic = on ? 0xFF0B1628 : 0xFFFFFFFF;
+        switch (icon) {
+            case 0 -> { // ไมค์
+                rrect(g, cxp - 2, cyp - 6, 5, 8, 2, ic);
+                g.fill(cxp - 4, cyp, cxp - 3, cyp + 2, ic); g.fill(cxp + 3, cyp, cxp + 4, cyp + 2, ic);
+                g.fill(cxp - 3, cyp + 2, cxp + 4, cyp + 3, ic); g.fill(cxp, cyp + 3, cxp + 1, cyp + 5, ic);
+                if (on) for (int k = -6; k <= 6; k++) g.fill(cxp + k, cyp + k, cxp + k + 1, cyp + k + 1, 0xFFFF5470);
+            }
+            case 1 -> { rrect(g, cxp - 5, cyp - 4, 11, 7, 3, ic); g.fill(cxp - 3, cyp + 3, cxp - 1, cyp + 5, ic); }
+            case 2 -> {
+                g.fill(cxp - 5, cyp - 2, cxp - 2, cyp + 3, ic);
+                for (int k = 0; k < 4; k++) g.fill(cxp - 2 + k, cyp - 2 - k, cxp - 1 + k, cyp + 3 + k, ic);
+                ring(g, cxp + 1, cyp + 0.5f, 6, 1, alpha(ic, 0.8f));
+            }
+            default -> { g.fill(cxp - 4, cyp + 2, cxp + 5, cyp + 4, ic); g.fill(cxp - 4, cyp - 4, cxp + 5, cyp - 2, alpha(ic, 0.5f)); }
+        }
+        textC(g, font, label, cxp, cyp + r + 4, alpha(TEXT, 0.85f), 0.7f);
+        hits.add(new Hit(cxp - r, cyp - r, r * 2, r * 2, false, run));
     }
 
     // ---------- แชท ----------
@@ -1148,7 +1225,7 @@ public class DatapadScreen extends Screen {
         int mid = cx + cw / 2;
         String preview = input2 != null && !input2.getValue().isBlank() ? input2.getValue() : "?";
         avatar(g, mid - 16, cy + 4, 32, preview);
-        text(g, font, "เบอร์โทร (10 หลัก)", fieldX + 2, fieldY - 11, SUB, 0.85f);
+        text(g, font, "เบอร์โทร (5 หลัก)", fieldX + 2, fieldY - 11, SUB, 0.85f);
         text(g, font, "ชื่อที่จะเมม", fieldX + 2, field2Y - 11, SUB, 0.85f);
         btn(g, mid - 50, field2Y + 28, 100, 18, "บันทึก", S_PRIMARY, this::submit, mx, my, true);
         textC(g, font, "ต้องบันทึกเบอร์ก่อนถึงจะโทรหรือแชทได้", mid, field2Y + 54, DIM, 0.8f);
@@ -1182,12 +1259,12 @@ public class DatapadScreen extends Screen {
 
         // การโทร
         y = section(g, y + 4, "การโทร (Plasmo Voice)");
-        String acc = KeyBindings.CALL_ACCEPT_KEY.getTranslatedKeyMessage().getString(), end = KeyBindings.CALL_END_KEY.getTranslatedKeyMessage().getString();
+        String end = KeyBindings.CALL_END_KEY.getTranslatedKeyMessage().getString();
         String[][] info = {
                 {"ปรับดัง / เบา", "V → ระดับเสียง → โทรศัพท์"},
                 {"พูดในสาย", "ปุ่มพูดปกติ (คนข้างๆ ได้ยินด้วย)"},
                 {"คุยลับ", "ตั้งปุ่ม \"โทรศัพท์ (ส่วนตัว)\""},
-                {"คีย์ลัด", "รับ [" + acc + "]  วาง [" + end + "]"}};
+                {"สายเข้า", "รับที่ Datapad  •  วาง [" + end + "]"}};
         card(g, cx, y, cw, info.length * 14 + 6, false);
         for (int i = 0; i < info.length; i++) {
             g.drawString(font, info[i][0], cx + 8, y + 5 + i * 14, TEXT, false);

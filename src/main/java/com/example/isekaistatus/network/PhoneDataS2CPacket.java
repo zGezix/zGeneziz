@@ -20,9 +20,12 @@ public class PhoneDataS2CPacket {
     public final List<TeamInfo> teams;
     public final List<String> players;
     @Nullable public final BlockPos corner1, corner2;
+    /** พรีเซ็ตสิ่งปลูกสร้าง {id, ชื่อ} */
+    public final List<String[]> presets;
 
     public PhoneDataS2CPacket(boolean open, boolean op, boolean canGrok, List<String[]> arenas, List<TeamInfo> teams,
-                              List<String> players, @Nullable BlockPos corner1, @Nullable BlockPos corner2) {
+                              List<String> players, @Nullable BlockPos corner1, @Nullable BlockPos corner2, List<String[]> presets) {
+        this.presets = presets;
         this.open = open;
         this.op = op;
         this.canGrok = canGrok;
@@ -39,7 +42,7 @@ public class PhoneDataS2CPacket {
         canGrok = buf.readBoolean();
         arenas = new ArrayList<>();
         int n = Math.min(buf.readVarInt(), 256);
-        for (int i = 0; i < n; i++) arenas.add(new String[]{buf.readUtf(64), buf.readUtf(256)});
+        for (int i = 0; i < n; i++) arenas.add(new String[]{buf.readUtf(64), buf.readUtf(256), buf.readUtf(128)});
         teams = new ArrayList<>();
         n = Math.min(buf.readVarInt(), 256);
         for (int i = 0; i < n; i++) {
@@ -55,6 +58,9 @@ public class PhoneDataS2CPacket {
         for (int i = 0; i < n; i++) players.add(buf.readUtf(64));
         corner1 = buf.readBoolean() ? buf.readBlockPos() : null;
         corner2 = buf.readBoolean() ? buf.readBlockPos() : null;
+        presets = new ArrayList<>();
+        n = Math.min(buf.readVarInt(), 256);
+        for (int i = 0; i < n; i++) presets.add(new String[]{buf.readUtf(128), buf.readUtf(128)});
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -65,6 +71,7 @@ public class PhoneDataS2CPacket {
         for (String[] a : arenas) {
             buf.writeUtf(a[0], 64);
             buf.writeUtf(a[1], 256);
+            buf.writeUtf(a.length > 2 ? a[2] : "", 128);
         }
         buf.writeVarInt(teams.size());
         for (TeamInfo t : teams) {
@@ -79,6 +86,8 @@ public class PhoneDataS2CPacket {
         if (corner1 != null) buf.writeBlockPos(corner1);
         buf.writeBoolean(corner2 != null);
         if (corner2 != null) buf.writeBlockPos(corner2);
+        buf.writeVarInt(presets.size());
+        for (String[] p : presets) { buf.writeUtf(p[0], 128); buf.writeUtf(p[1], 128); }
     }
 
     public boolean handle(Supplier<NetworkEvent.Context> supplier) {

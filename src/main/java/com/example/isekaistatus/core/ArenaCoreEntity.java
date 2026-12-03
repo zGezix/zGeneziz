@@ -36,13 +36,14 @@ public class ArenaCoreEntity extends Entity {
     private static final EntityDataAccessor<Integer> DEPLOY_TIME = SynchedEntityData.defineId(ArenaCoreEntity.class, EntityDataSerializers.INT);
 
     private String arenaName = "";
+    private String preset = "none";
 
     public ArenaCoreEntity(EntityType<? extends ArenaCoreEntity> type, Level level) {
         super(type, level);
         noPhysics = true;
     }
 
-    public static void deploy(ServerLevel level, ServerPlayer owner, BlockPos ground, int radius, int height, String wanted) {
+    public static void deploy(ServerLevel level, ServerPlayer owner, BlockPos ground, int radius, int height, String wanted, String preset) {
         ArenaData data = ArenaData.get(level.getServer());
         String name = wanted == null ? "" : wanted.trim();
         if (name.isEmpty() || exists(data, name)) {
@@ -55,6 +56,7 @@ public class ArenaCoreEntity extends Entity {
         ArenaCoreEntity core = new ArenaCoreEntity(ModEntities.ARENA_CORE.get(), level);
         core.setPos(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5);
         core.arenaName = name;
+        core.preset = preset == null ? "none" : preset;
         core.entityData.set(RADIUS, (float) radius);
         core.entityData.set(HEIGHT, (float) height);
         core.entityData.set(DEPLOY_TIME, (int) level.getGameTime());
@@ -89,6 +91,10 @@ public class ArenaCoreEntity extends Entity {
 
         if (age < 60 && age % 3 == 0) {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 4, 0.6, 0.3, 0.6, 0.15);
+        }
+        if (age == 45 && !preset.equals("none") && !arenaName.isEmpty()) {
+            String msg = com.example.isekaistatus.arena.ArenaStructures.place(sl.getServer(), arenaName, preset);
+            ServerPlayerHolder.tell(sl, getX(), getY(), getZ(), msg);
         }
         if (age == 20) sl.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6f, 1.3f);
         if (age == 95) sl.playSound(null, blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.7f, 1.8f);
@@ -158,5 +164,14 @@ public class ArenaCoreEntity extends Entity {
 
     public Vec3 center() {
         return position();
+    }
+}
+
+/** ส่งข้อความให้ผู้เล่นใกล้ๆ (OP) */
+final class ServerPlayerHolder {
+    static void tell(net.minecraft.server.level.ServerLevel sl, double x, double y, double z, String msg) {
+        for (net.minecraft.server.level.ServerPlayer p : sl.players())
+            if (p.hasPermissions(2) && p.distanceToSqr(x, y, z) < 64 * 64)
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal("§b🏛 §f" + msg), true);
     }
 }
