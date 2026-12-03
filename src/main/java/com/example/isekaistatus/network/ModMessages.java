@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModMessages {
-    private static final String PROTOCOL = "2";
+    private static final String PROTOCOL = "3";
     private static SimpleChannel INSTANCE;
     private static int packetId = 0;
     private static int id() { return packetId++; }
@@ -39,6 +39,12 @@ public class ModMessages {
                 .decoder(CrystalInfoS2CPacket::new)
                 .encoder(CrystalInfoS2CPacket::toBytes)
                 .consumerMainThread(CrystalInfoS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(ArenaPlayersS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(ArenaPlayersS2CPacket::new)
+                .encoder(ArenaPlayersS2CPacket::toBytes)
+                .consumerMainThread(ArenaPlayersS2CPacket::handle)
                 .add();
 
         net.messageBuilder(CrystalTeamC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)

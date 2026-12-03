@@ -8,6 +8,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,7 +19,8 @@ jobs:
         with:
           gradle-version: "8.8"
       - name: Build jar
-        run: gradle build --no-daemon --stacktrace
+        timeout-minutes: 8
+        run: gradle build --no-daemon --stacktrace || (sleep 10 && gradle build --no-daemon --stacktrace)
       - uses: actions/upload-artifact@v4
         with:
           name: isekaistatus-jar
@@ -26,7 +28,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: isekaistatus-v2.0.5-build${{ github.run_number }}
-          name: Isekai Status Mod 2.0.5 (build ${{ github.run_number }})
+          tag_name: isekaistatus-v2.1.0-build${{ github.run_number }}
+          name: Isekai Status Mod 2.1.0 (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
-          files: build/libs/isekaistatus-2.0.5.jar
+          files: build/libs/isekaistatus-2.1.0.jar
