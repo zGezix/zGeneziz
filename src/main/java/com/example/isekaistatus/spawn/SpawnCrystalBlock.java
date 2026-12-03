@@ -86,7 +86,15 @@ public class SpawnCrystalBlock extends BaseEntityBlock {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
-            sendInfo(sp, pos, crystalType);
+            if (sp.hasPermissions(2)) {
+                sendInfo(sp, pos, crystalType); // OP: เปิดหน้าจอเลือกทีม
+            } else {
+                // คนทั่วไป: ไม่เปิดหน้าจอ แค่บอกว่าเป็นจุดเกิดของทีมไหน
+                SpawnCrystalData.Entry entry = SpawnCrystalData.get(sp.server).get(level.dimension(), pos);
+                String teams = (entry == null || entry.teams.isEmpty()) ? "§7ยังไม่มีทีม" : "§e" + String.join("§7, §e", entry.teams);
+                sp.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        "§d✦ จุดเกิด " + crystalType.displayName + " §f— ทีม: " + teams), true);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
