@@ -148,6 +148,12 @@ public class ModMessages {
                 .encoder(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket::toBytes)
                 .consumerMainThread(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket::handle)
                 .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.ScanResultS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.datapad.ScanResultS2CPacket::new)
+                .encoder(com.example.isekaistatus.datapad.ScanResultS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.ScanResultS2CPacket::handle)
+                .add();
     }
 
     public static <MSG> void sendToServer(MSG message) {

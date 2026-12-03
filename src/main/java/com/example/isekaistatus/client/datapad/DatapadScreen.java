@@ -31,9 +31,9 @@ import static com.example.isekaistatus.client.datapad.Ui.*;
 
 /** Datapad — Celestix OS: แท็บเล็ตกระจกใส + บล็อกปุ่มด้านขวา */
 public class DatapadScreen extends Screen {
-    public enum App { HOME, IG, COMPOSE, COMMENTS, STORY, PHONE, CHATS, CHAT, GROUP_NEW, CONTACTS, CONTACT_EDIT, SETTINGS }
+    public enum App { HOME, IG, COMPOSE, COMMENTS, STORY, PHONE, CHATS, CHAT, GROUP_NEW, CONTACTS, CONTACT_EDIT, SETTINGS, SCANNER, SCAN_CARD, ADMIN, ADMIN_EDIT }
 
-    public static final String OS_VERSION = "Celestix OS 3.3";
+    public static final String OS_VERSION = "Celestix OS 3.4";
     private static final int S_PRIMARY = 0, S_GOOD = 1, S_DANGER = 2, S_GHOST = 3, S_IG = 4;
     private static final int CTRL = 88;
     private static final String[] DAYS = {"จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์", "อาทิตย์"};
@@ -66,6 +66,12 @@ public class DatapadScreen extends Screen {
     private int[] scrollbar;
     private long lastImgClick;
     private int lastImgId = -1;
+    // Scanner
+    @Nullable private CompoundTag scanCard, editCard;
+    private boolean scanning;
+    private final List<EditBox> profFields = new ArrayList<>();
+    private final List<int[]> profRects = new ArrayList<>();
+    private static final String[] PROF_LABEL = {"ชื่อ", "อายุ", "เพศ", "เผ่าพันธุ์", "มิติ", "โลก", "ส่วนสูง", "น้ำหนัก", "สไตล์การต่อสู้", "ประวัติคร่าวๆ"};
 
     public DatapadScreen(@Nullable App start) {
         super(Component.literal("Datapad"));
@@ -111,6 +117,8 @@ public class DatapadScreen extends Screen {
             case COMPOSE, COMMENTS, STORY -> setApp(App.IG);
             case CHAT, GROUP_NEW -> setApp(App.CHATS);
             case CONTACT_EDIT -> setApp(App.CONTACTS);
+            case SCAN_CARD -> setApp(App.SCANNER);
+            case ADMIN_EDIT -> setApp(App.ADMIN);
             case HOME -> onClose();
             default -> setApp(App.HOME);
         }
@@ -159,6 +167,27 @@ public class DatapadScreen extends Screen {
                     for (CompoundTag c : list("contacts")) if (c.getString("num").equals(editNum)) alias = c.getString("alias");
                 input2 = field(fieldX, field2Y, fieldW, 32, "ชื่อที่จะเมม", alias);
                 setInitialFocus(editNum == null ? input : input2);
+            }
+            case ADMIN -> {
+                fieldW = Math.min(cw - 80, 200); fieldX = cx; fieldY = cy + 16;
+                input = field(fieldX, fieldY, fieldW, 16, "ID Minecraft เช่น Steve", k1);
+                input.setFilter(v -> v.matches("[A-Za-z0-9_]*"));
+            }
+            case ADMIN_EDIT -> {
+                profFields.clear(); profRects.clear();
+                String[] keys = com.example.isekaistatus.datapad.ScannerData.FIELDS;
+                int[] max = com.example.isekaistatus.datapad.ScannerData.MAX_LEN;
+                int colW = (cw - 6) / 2, rowH = 21, y = cy + 2;
+                for (int i = 0; i < keys.length; i++) {
+                    boolean wide = i >= 8;
+                    int x = wide ? cx : cx + (i % 2) * (colW + 6);
+                    int w = wide ? cw : colW;
+                    int fy = wide ? y + 4 * rowH + (i - 8) * rowH : y + (i / 2) * rowH;
+                    String keep = editCard != null ? editCard.getString(keys[i]) : "";
+                    EditBox e = field(x + 52, fy, w - 52, max[i], PROF_LABEL[i], keep);
+                    profFields.add(e);
+                    profRects.add(new int[]{x + 52, fy, w - 52});
+                }
             }
             default -> {}
         }
@@ -251,6 +280,8 @@ public class DatapadScreen extends Screen {
             case CHATS, CHAT, GROUP_NEW -> 0xFF4F8CFF;
             case CONTACTS, CONTACT_EDIT -> AMBER;
             case SETTINGS -> VIOLET;
+            case SCANNER, SCAN_CARD -> 0xFF3DE0C8;
+            case ADMIN, ADMIN_EDIT -> 0xFFFFB547;
             default -> CYAN;
         };
     }
@@ -279,6 +310,10 @@ public class DatapadScreen extends Screen {
             case CONTACTS -> renderContacts(g, mx, my);
             case CONTACT_EDIT -> renderContactEdit(g, mx, my);
             case SETTINGS -> renderSettings(g, mx, my);
+            case SCANNER -> renderScanner(g, mx, my);
+            case SCAN_CARD -> renderScanCard(g, mx, my);
+            case ADMIN -> renderAdmin(g, mx, my);
+            case ADMIN_EDIT -> renderAdminEdit(g, mx, my);
         }
         if (scrollbar != null) rrect(g, scrollbar[0], scrollbar[1], 2, scrollbar[2], 1, alpha(accent(), 0.6f));
         g.disableScissor();
@@ -286,6 +321,7 @@ public class DatapadScreen extends Screen {
 
         if (input != null) fieldBg(g, fieldX, fieldY, fieldW, input.isFocused());
         if (input2 != null) fieldBg(g, fieldX, field2Y, fieldW, input2.isFocused());
+        if (app == App.ADMIN_EDIT) for (int i = 0; i < profFields.size(); i++) { int[] r = profRects.get(i); fieldBg(g, r[0], r[1], r[2], profFields.get(i).isFocused()); }
         super.render(g, mx, my, pt);
 
         // แถบสายระหว่างอยู่หน้าอื่น
@@ -435,6 +471,10 @@ public class DatapadScreen extends Screen {
             case CONTACTS -> "รายชื่อ";
             case CONTACT_EDIT -> editNum == null ? "เพิ่มรายชื่อ" : "แก้ไขรายชื่อ";
             case SETTINGS -> "ตั้งค่า";
+            case SCANNER -> "Scanner";
+            case SCAN_CARD -> "ผลการสแกน";
+            case ADMIN -> "ฐานข้อมูลผู้เล่น";
+            case ADMIN_EDIT -> "แก้ไข: " + (editCard != null ? editCard.getString("mc") : "");
         };
     }
 
@@ -569,7 +609,7 @@ public class DatapadScreen extends Screen {
         text(g, font, "วัน" + DAYS[d.getDayOfWeek().getValue() - 1] + " " + d.getDayOfMonth() + " " + MONTHS[d.getMonthValue() - 1], lx + 2, cy + 40, ICE, 1f);
 
         // วิดเจ็ต
-        int wy = cy + 58, ww = Math.min(150, cw / 2 - 20);
+        int wy = cy + 58, ww = Math.max(90, Math.min(150, cw - (4 * (cw < 330 ? 32 : 38) + 3 * (cw < 330 ? 9 : 12)) - 20));
         rrect(g, lx, wy, ww, 44, 8, CARD);
         avatar(g, lx + 6, wy + 7, 30, st.getString("name").isEmpty() ? "?" : st.getString("name"));
         g.drawString(font, fit(font, st.getString("name"), ww - 46), lx + 42, wy + 9, TEXT, false);
@@ -592,13 +632,15 @@ public class DatapadScreen extends Screen {
             g.drawString(font, "ไม่มีการแจ้งเตือน", lx + 22, wy2 + 11, SUB, false);
         }
 
-        String[] names = {"IG", "โทร", "ข้อความ", "รายชื่อ", "กล้อง", "ตั้งค่า"};
-        App[] targets = {App.IG, App.PHONE, App.CHATS, App.CONTACTS, null, App.SETTINGS};
-        int tile = 38, gap = 14;
-        int gridW = 3 * tile + 2 * gap;
+        boolean isOp = st.getBoolean("op");
+        String[] names = {"IG", "โทร", "ข้อความ", "รายชื่อ", "กล้อง", "ตั้งค่า", "Scanner", "ฐานข้อมูล"};
+        App[] targets = {App.IG, App.PHONE, App.CHATS, App.CONTACTS, null, App.SETTINGS, App.SCANNER, App.ADMIN};
+        int n = isOp ? 8 : 7;
+        int tile = cw < 330 ? 32 : 38, gap = cw < 330 ? 9 : 12;
+        int gridW = 4 * tile + 3 * gap;
         int gx = cx + cw - gridW - 6, gy = cy + Math.max(6, (ch - (2 * tile + gap + 22)) / 2);
-        for (int i = 0; i < 6; i++) {
-            int tx = gx + (i % 3) * (tile + gap), ty = gy + (i / 3) * (tile + gap + 10);
+        for (int i = 0; i < n; i++) {
+            int tx = gx + (i % 4) * (tile + gap), ty = gy + (i / 4) * (tile + gap + 10);
             boolean hov = mx >= tx && mx < tx + tile && my >= ty && my < ty + tile;
             float appear = Math.min(1f, Math.max(0f, (System.currentTimeMillis() - openedAt - 500 - i * 40) / 220f));
             int lift = (int) ((1 - appear) * 8) + (hov ? 2 : 0);
@@ -643,6 +685,21 @@ public class DatapadScreen extends Screen {
                 circle(g, x + s / 2f, y + s / 2f + 2, 4f, 0xFF4FC3F7);
                 circle(g, x + s / 2f - 1, y + s / 2f + 1, 1.2f, 0xFFFFFFFF);
             }
+            case 6 -> { // Scanner
+                rgrad(g, x, y, s, s, r, 0xFF3DE0C8, 0xFF0B6E7A);
+                float c = s / 2f;
+                ring(g, x + c, y + c, s * 0.3f, 2f, 0xFFFFFFFF);
+                g.fill(x + (int) c - 1, y + 6, x + (int) c + 1, y + 12, 0xFFFFFFFF);
+                g.fill(x + (int) c - 1, y + s - 12, x + (int) c + 1, y + s - 6, 0xFFFFFFFF);
+                g.fill(x + 6, y + (int) c - 1, x + 12, y + (int) c + 1, 0xFFFFFFFF);
+                g.fill(x + s - 12, y + (int) c - 1, x + s - 6, y + (int) c + 1, 0xFFFFFFFF);
+                circle(g, x + c, y + c, 2.5f, 0xFFFFFFFF);
+            }
+            case 7 -> { // ฐานข้อมูล (OP)
+                rgrad(g, x, y, s, s, r, 0xFFFFC870, 0xFFB86A00);
+                for (int k = 0; k < 3; k++) rrect(g, x + 9, y + 8 + k * 8, s - 18, 6, 3, k == 0 ? 0xFFFFFFFF : 0xDDFFFFFF);
+                text(g, font, "OP", x + s - 15, y + s - 10, 0xFF5A3300, 0.7f);
+            }
             default -> { // ตั้งค่า
                 rgrad(g, x, y, s, s, r, 0xFFB79CFF, 0xFF5B3FD9);
                 float c = s / 2f;
@@ -670,6 +727,178 @@ public class DatapadScreen extends Screen {
         rrect(g, Math.round(cx + 3 * k), Math.round(cy + 3 * k), Math.round(7 * k), s, 2, col);
         for (int i = 0; i < Math.round(10 * k); i++)
             g.fill(Math.round(cx - 7 * k) + i, Math.round(cy - 3 * k) + i, Math.round(cx - 3 * k) + i, Math.round(cy) + i, col);
+    }
+
+    // ---------- SCANNER ----------
+    void onScan(CompoundTag t) {
+        scanning = false;
+        if (t.getBoolean("edit")) {
+            editCard = t;
+            app = App.ADMIN_EDIT; scroll = 0; appAt = System.currentTimeMillis();
+            if (minecraft != null) buildWidgets(false);
+        } else {
+            scanCard = t;
+            setApp(App.SCAN_CARD);
+        }
+    }
+
+    void startScanWait() { scanning = true; scanCard = null; }
+
+    private void face(GuiGraphics g, CompoundTag c, int x, int y, int size) {
+        net.minecraft.client.multiplayer.PlayerInfo info = null;
+        if (c.hasUUID("id") && Minecraft.getInstance().getConnection() != null)
+            info = Minecraft.getInstance().getConnection().getPlayerInfo(c.getUUID("id"));
+        if (info != null) {
+            rrect(g, x - 1, y - 1, size + 2, size + 2, 3, 0x553DE0C8);
+            net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkinLocation(), x, y, size);
+        } else avatar(g, x, y, size, c.getString("mc").isEmpty() ? "?" : c.getString("mc"));
+    }
+
+    private void renderScanner(GuiGraphics g, int mx, int my) {
+        int y = cy - scroll + 2;
+        int bwid = Math.min(cw, 220), bx = cx + (cw - bwid) / 2;
+        rgrad(g, bx, y, bwid, 46, 10, 0xE01A5A60, 0xE00B2A36);
+        float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 300.0);
+        ring(g, bx + 24, y + 23, 12, 2f, alpha(0xFF3DE0C8, 0.6f + 0.4f * pulse));
+        circle(g, bx + 24, y + 23, 3, 0xFFFFFFFF);
+        g.drawString(font, "สแกนผู้เล่น", bx + 44, y + 12, TEXT, false);
+        text(g, font, "เล็งไปที่คนที่อยากรู้จัก แล้วกดถ่าย", bx + 44, y + 25, SUB, 0.75f);
+        boolean hov = hover(mx, my, bx, y, bwid, 46);
+        if (hov) rrect(g, bx, y, bwid, 46, 10, 0x18FFFFFF);
+        hit(bx, y, bwid, 46, () -> Minecraft.getInstance().setScreen(new ScannerScreen()));
+        y += 54;
+        List<CompoundTag> dex = list("dex");
+        y = section(g, y, "สมุดสแกน (" + dex.size() + ")");
+        if (dex.isEmpty()) { empty(g, y + 4, "ยังไม่มีใครในสมุด", "สแกนแล้วกด \"เก็บ\" เพื่อสะสมไว้"); y += 64; }
+        int cols = cw >= 300 ? 2 : 1, cwid = (cw - (cols - 1) * 6) / cols;
+        for (int i = 0; i < dex.size(); i++) {
+            CompoundTag c = dex.get(i);
+            int x = cx + (i % cols) * (cwid + 6), yy = y + (i / cols) * 40;
+            boolean h = hover(mx, my, x, yy, cwid, 36);
+            card(g, x, yy, cwid, 36, h);
+            face(g, c, x + 6, yy + 6, 24);
+            String title = c.contains("name") ? c.getString("name") : c.getString("mc");
+            g.drawString(font, fit(font, title, cwid - 44), x + 36, yy + 7, TEXT, false);
+            String sub = c.contains("race") ? c.getString("race") : "@" + c.getString("mc");
+            text(g, font, fit(font, sub, (int) ((cwid - 44) / 0.75f)), x + 36, yy + 20, SUB, 0.75f);
+            CompoundTag cc = c;
+            hit(x, yy, cwid, 36, () -> { scanCard = cc.copy(); scanCard.putBoolean("saved", true); setApp(App.SCAN_CARD); });
+        }
+        y += ((dex.size() + cols - 1) / cols) * 40;
+        endContent(y);
+    }
+
+    private void renderScanCard(GuiGraphics g, int mx, int my) {
+        int y = cy - scroll + 2;
+        if (scanCard == null) {
+            empty(g, y + 20, scanning ? "กำลังวิเคราะห์…" : "ยังไม่มีผลการสแกน", scanning ? "กำลังดึงข้อมูลจากฐานข้อมูล Celestix" : null);
+            endContent(y + 80);
+            return;
+        }
+        CompoundTag c = scanCard;
+        int w = Math.min(cw, 300), x = cx + (cw - w) / 2;
+        // หัวการ์ด
+        rgrad(g, x, y, w, 52, 10, 0xE01A5A60, 0xE0101C2C);
+        face(g, c, x + 10, y + 10, 32);
+        String title = c.contains("name") ? c.getString("name") : c.getString("mc");
+        text(g, font, fit(font, title, (int) ((w - 60) / 1.3f)), x + 50, y + 11, TEXT, 1.3f);
+        text(g, font, "@" + c.getString("mc"), x + 50, y + 28, 0xFF3DE0C8, 0.8f);
+        float k = Math.min(1f, (System.currentTimeMillis() - appAt) / 600f);
+        g.fill(x + 10, y + 47, x + 10 + (int) ((w - 20) * k), y + 48, 0xFF3DE0C8);
+        y += 58;
+        String[] keys = com.example.isekaistatus.datapad.ScannerData.FIELDS;
+        boolean any = false;
+        for (int i = 1; i < keys.length; i++) {
+            if (!c.contains(keys[i])) continue;
+            any = true;
+            String v = c.getString(keys[i]);
+            if (i == keys.length - 1 || i == 8) {
+                text(g, font, PROF_LABEL[i], x + 4, y + 2, SUB, 0.75f);
+                y += 11;
+                List<FormattedCharSequence> lines = wrap(v, w - 12);
+                rrect(g, x, y, w, lines.size() * 10 + 8, 6, CARD);
+                for (int l = 0; l < lines.size(); l++) g.drawString(font, lines.get(l), x + 6, y + 4 + l * 10, TEXT, false);
+                y += lines.size() * 10 + 12;
+            } else {
+                rrect(g, x, y, w, 16, 5, CARD);
+                text(g, font, PROF_LABEL[i], x + 6, y + 5, SUB, 0.75f);
+                String fv = fit(font, v, w - 100);
+                g.drawString(font, fv, x + w - 6 - font.width(fv), y + 4, TEXT, false);
+                y += 19;
+            }
+        }
+        if (!any) { textC(g, font, "ไม่มีข้อมูลในระบบ", x + w / 2f, y + 6, SUB, 0.9f); y += 22; }
+        y += 4;
+        boolean saved = c.getBoolean("saved");
+        if (!saved && c.hasUUID("id")) {
+            btn(g, x, y, w, 18, "เก็บลงสมุด", S_PRIMARY, () -> {
+                CompoundTag a = new CompoundTag(); a.putUUID("id", c.getUUID("id"));
+                DatapadClient.op("dex_save", a); c.putBoolean("saved", true);
+            }, mx, my, true);
+        } else if (c.hasUUID("id")) {
+            btn(g, x, y, w, 18, "ลบออกจากสมุด", S_DANGER, () -> {
+                CompoundTag a = new CompoundTag(); a.putUUID("id", c.getUUID("id"));
+                DatapadClient.op("dex_del", a); setApp(App.SCANNER);
+            }, mx, my, true);
+        }
+        y += 24;
+        endContent(y);
+    }
+
+    private void renderAdmin(GuiGraphics g, int mx, int my) {
+        if (!DatapadClient.state.getBoolean("op")) { empty(g, cy + 20, "เฉพาะ OP เท่านั้น", null); return; }
+        int y = cy + 2;
+        text(g, font, "เพิ่ม / แก้ไขข้อมูลด้วย ID Minecraft", cx, y, SUB, 0.75f);
+        btn(g, fieldX + fieldW + 6, fieldY, Math.min(70, cx + cw - fieldX - fieldW - 6), 20, "เปิด", S_PRIMARY, () -> {
+            if (input == null || input.getValue().isBlank()) return;
+            CompoundTag a = new CompoundTag(); a.putString("mc", input.getValue().trim());
+            DatapadClient.op("prof_get", a);
+        }, mx, my, false);
+        int top = cy + 42;
+        int savedClip = clipH;
+        y = top - scroll;
+        List<CompoundTag> ps = list("profiles");
+        y = section(g, y, "มีข้อมูลแล้ว (" + ps.size() + ")");
+        if (ps.isEmpty()) { text(g, font, "ยังไม่มี — พิมพ์ ID ด้านบนแล้วกดเปิด", cx + 4, y + 4, DIM, 0.8f); y += 20; }
+        for (CompoundTag c : ps) {
+            if (y + 22 > top && y < cy + clipH) {
+                boolean h = hover(mx, my, cx, y, cw, 20) && my >= top;
+                card(g, cx, y, cw, 20, h);
+                String label = c.getString("mc") + (c.getString("name").isEmpty() ? "" : "  —  " + c.getString("name"));
+                g.drawString(font, fit(font, label, cw - 70), cx + 8, y + 6, TEXT, false);
+                text(g, font, "แก้ไข ›", cx + cw - 40, y + 7, 0xFFFFB547, 0.8f);
+                if (my >= top) hit(cx, y, cw, 20, () -> { CompoundTag a = new CompoundTag(); a.putString("mc", c.getString("mc")); DatapadClient.op("prof_get", a); });
+            }
+            y += 23;
+        }
+        endContent(y);
+        clipH = savedClip;
+    }
+
+    private void renderAdminEdit(GuiGraphics g, int mx, int my) {
+        for (int i = 0; i < profRects.size(); i++) {
+            int[] r = profRects.get(i);
+            text(g, font, PROF_LABEL[i], r[0] - 50, r[1] + 6, SUB, 0.72f);
+        }
+        int y = profRects.isEmpty() ? cy : profRects.get(profRects.size() - 1)[1] + 24;
+        int bw = (cw - 6) / 2;
+        btn(g, cx, y, bw, 18, "บันทึก", S_PRIMARY, () -> {
+            if (editCard == null) return;
+            CompoundTag a = new CompoundTag();
+            a.putUUID("id", editCard.getUUID("id")); a.putString("mc", editCard.getString("mc"));
+            String[] keys = com.example.isekaistatus.datapad.ScannerData.FIELDS;
+            for (int i = 0; i < keys.length && i < profFields.size(); i++) a.putString(keys[i], profFields.get(i).getValue());
+            DatapadClient.op("prof_set", a);
+            setApp(App.ADMIN);
+        }, mx, my, false);
+        btn(g, cx + bw + 6, y, bw, 18, "ลบข้อมูลทั้งหมด", S_DANGER, () -> {
+            if (editCard == null) return;
+            CompoundTag a = new CompoundTag(); a.putUUID("id", editCard.getUUID("id"));
+            DatapadClient.op("prof_del", a);
+            setApp(App.ADMIN);
+        }, mx, my, false);
+        text(g, font, "ช่องที่เว้นว่างจะไม่แสดงตอนคนอื่นสแกน", cx, y + 22, DIM, 0.72f);
+        contentH = ch;
     }
 
     // ---------- IG ----------

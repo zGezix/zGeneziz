@@ -58,6 +58,17 @@ public final class DatapadClient {
         if (Minecraft.getInstance().screen instanceof DatapadScreen s) s.onState();
     }
 
+    /** ผลสแกน / ข้อมูลหน้าแก้ไขของ OP */
+    public static void onScan(CompoundTag t) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof DatapadScreen s) s.onScan(t);
+        else {
+            DatapadScreen s = new DatapadScreen(DatapadScreen.App.SCANNER);
+            mc.setScreen(s);
+            s.onScan(t);
+        }
+    }
+
     public static void onEvent(int type, String title, String body) {
         Minecraft mc = Minecraft.getInstance();
         boolean open = mc.screen instanceof DatapadScreen;

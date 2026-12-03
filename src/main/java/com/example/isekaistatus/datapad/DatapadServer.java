@@ -87,6 +87,21 @@ public final class DatapadServer {
         t.putString("num", d.numbers.get(me));
         t.putString("name", p.getGameProfile().getName());
         t.putBoolean("op", p.hasPermissions(2));
+        {
+            ScannerData sd = ScannerData.get(server);
+            ListTag dl = new ListTag();
+            for (UUID u : sd.dex.getOrDefault(me, new LinkedHashSet<>())) dl.add(sd.card(u, d.names.getOrDefault(u, "?")));
+            t.put("dex", dl);
+            if (p.hasPermissions(2)) {
+                ListTag pl = new ListTag();
+                sd.profiles.forEach((u, pr) -> {
+                    CompoundTag c = new CompoundTag();
+                    c.putUUID("id", u); c.putString("mc", pr.mc); c.putString("name", pr.f.getOrDefault("name", ""));
+                    pl.add(c);
+                });
+                t.put("profiles", pl);
+            }
+        }
 
         ListTag cl = new ListTag();
         d.contactsOf(me).forEach((num, alias) -> {
@@ -320,6 +335,42 @@ public final class DatapadServer {
             case "call_accept" -> CallManager.accept(p);
             case "call_end" -> CallManager.hangUp(server, me);
             case "call_mute" -> { CallManager.toggleMute(p); return; }
+            case "scan" -> { scan(p, a); return; }
+            case "dex_save" -> {
+                UUID u = a.getUUID("id");
+                Set<UUID> recent = SCANNED.get(me);
+                if (recent == null || !recent.contains(u)) return;
+                ScannerData sd = ScannerData.get(server);
+                if (sd.dex.computeIfAbsent(me, k -> new LinkedHashSet<>()).add(u)) { sd.setDirty(); toast(p, "เก็บลงสมุดสแกนแล้ว"); }
+            }
+            case "dex_del" -> {
+                ScannerData sd = ScannerData.get(server);
+                Set<UUID> set = sd.dex.get(me);
+                if (set != null && set.remove(a.getUUID("id"))) sd.setDirty();
+            }
+            case "prof_get" -> { if (p.hasPermissions(2)) profileGet(p, a.getString("mc")); return; }
+            case "prof_set" -> {
+                if (!p.hasPermissions(2)) return;
+                ScannerData sd = ScannerData.get(server);
+                UUID u = a.getUUID("id");
+                ScannerData.Profile pr = sd.profiles.computeIfAbsent(u, k -> new ScannerData.Profile());
+                pr.mc = clean(a.getString("mc"), 16);
+                pr.f.clear();
+                for (int i = 0; i < ScannerData.FIELDS.length; i++) {
+                    String v = clean(a.getString(ScannerData.FIELDS[i]), ScannerData.MAX_LEN[i]);
+                    if (!v.isBlank()) pr.f.put(ScannerData.FIELDS[i], v);
+                }
+                sd.setDirty();
+                toast(p, "บันทึกข้อมูลของ " + pr.mc + " แล้ว");
+                refreshAll(server);
+                return;
+            }
+            case "prof_del" -> {
+                if (!p.hasPermissions(2)) return;
+                ScannerData sd = ScannerData.get(server);
+                if (sd.profiles.remove(a.getUUID("id")) != null) { sd.setDirty(); toast(p, "ลบข้อมูลแล้ว"); refreshAll(server); }
+                return;
+            }
             default -> { return; }
         }
         sync(p);
@@ -341,6 +392,44 @@ public final class DatapadServer {
             String who = d.display(u, from);
             notify(o, 1, c.group ? c.name : who, c.group ? who + ": " + text : text);
         }
+    }
+
+    // ---------- Scanner ----------
+    private static final Map<UUID, Set<UUID>> SCANNED = new HashMap<>();
+
+    private static void scan(ServerPlayer p, CompoundTag a) {
+        if (!a.hasUUID("id")) return;
+        ServerPlayer t = p.server.getPlayerList().getPlayer(a.getUUID("id"));
+        if (t == null || t == p || t.level() != p.level() || t.distanceToSqr(p) > 64 * 64 || t.isSpectator()) {
+            toast(p, "สแกนไม่สำเร็จ — ไม่พบเป้าหมาย");
+            return;
+        }
+        SCANNED.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(t.getUUID());
+        CompoundTag card = ScannerData.get(p.server).card(t.getUUID(), t.getGameProfile().getName());
+        card.putBoolean("saved", ScannerData.get(p.server).dex.getOrDefault(p.getUUID(), new LinkedHashSet<>()).contains(t.getUUID()));
+        ModMessages.sendToPlayer(new ScanResultS2CPacket(card), p);
+    }
+
+    private static void profileGet(ServerPlayer p, String name) {
+        name = name.trim();
+        if (!name.matches("[A-Za-z0-9_]{1,16}")) { toast(p, "ID Minecraft ไม่ถูกต้อง"); return; }
+        MinecraftServer server = p.server;
+        UUID id = null; String real = name;
+        ServerPlayer on = server.getPlayerList().getPlayerByName(name);
+        if (on != null) { id = on.getUUID(); real = on.getGameProfile().getName(); }
+        else if (server.getProfileCache() != null) {
+            var gp = server.getProfileCache().get(name).orElse(null);
+            if (gp != null) { id = gp.getId(); real = gp.getName(); }
+        }
+        if (id == null) {
+            ScannerData sd = ScannerData.get(server);
+            for (var e : sd.profiles.entrySet()) if (e.getValue().mc.equalsIgnoreCase(name)) { id = e.getKey(); real = e.getValue().mc; }
+        }
+        if (id == null) { toast(p, "ไม่พบผู้เล่น " + name + " (ต้องเคยเข้าเซิร์ฟนี้)"); return; }
+        CompoundTag card = ScannerData.get(server).card(id, real);
+        card.putString("mc", real);
+        card.putBoolean("edit", true);
+        ModMessages.sendToPlayer(new ScanResultS2CPacket(card), p);
     }
 
     // ---------- รูปภาพ ----------

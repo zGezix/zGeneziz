@@ -43,7 +43,7 @@ public class CameraScreen extends Screen {
     }
 
     /** ล็อกเมาส์ไว้ทั้งที่หน้าจอนี้เปิดอยู่ เพื่อให้หันมุมกล้องได้ */
-    private static void setGrab(boolean grab) {
+    static void setGrab(boolean grab) {
         Minecraft mc = Minecraft.getInstance();
         MouseHandler mh = mc.mouseHandler;
         try {
