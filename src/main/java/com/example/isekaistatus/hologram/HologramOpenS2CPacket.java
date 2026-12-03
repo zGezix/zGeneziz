@@ -34,7 +34,7 @@ public class HologramOpenS2CPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                net.minecraft.client.Minecraft.getInstance().setScreen(new com.example.isekaistatus.client.HologramScreen(this)));
+                com.example.isekaistatus.client.HologramScreen.open(this));
         ctx.get().setPacketHandled(true);
     }
 }

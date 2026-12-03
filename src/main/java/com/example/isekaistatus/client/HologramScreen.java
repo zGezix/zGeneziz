@@ -14,6 +14,11 @@ import java.util.List;
 
 /** หน้าตั้งค่าเครื่องฉายโฮโลแกรม (OP) */
 public class HologramScreen extends Screen {
+    /** เรียกจาก packet — แยกไว้ในคลาสฝั่ง client เพื่อไม่ให้เซิร์ฟโหลดคลาส Screen */
+    public static void open(com.example.isekaistatus.hologram.HologramOpenS2CPacket pkt) {
+        net.minecraft.client.Minecraft.getInstance().setScreen(new HologramScreen(pkt));
+    }
+
     private static final int ICE = 0xFFB8ECFF;
     private static final String[] MODES = {"หันทิศคงที่", "หมุนรอบตัว", "หันหาคนดู"};
     private final HologramOpenS2CPacket d;
