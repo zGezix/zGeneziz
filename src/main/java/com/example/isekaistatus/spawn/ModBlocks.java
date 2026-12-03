@@ -70,6 +70,9 @@ public final class ModBlocks {
                     CRYSTALS.values().stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
 
     /** คริสตัลสนาม — เครื่องมือจัดการสนามประลอง (แทนโทรศัพท์) */
+    public static final RegistryObject<Item> DATAPAD = ITEMS.register("datapad",
+            () -> new com.example.isekaistatus.datapad.DatapadItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
     public static final RegistryObject<Item> ARENA_CRYSTAL = ITEMS.register("arena_crystal",
             () -> new com.example.isekaistatus.phone.ArenaCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
@@ -79,6 +82,7 @@ public final class ModBlocks {
             .displayItems((params, output) -> {
                 output.accept(com.example.isekaistatus.core.ModEntities.ARENA_CORE_ITEM.get());
                 output.accept(ARENA_CRYSTAL.get());
+                output.accept(DATAPAD.get());
                 CRYSTAL_ITEMS.values().forEach(i -> output.accept(i.get()));
             })
             .build());

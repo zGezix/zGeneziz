@@ -11,6 +11,8 @@ public final class ClientSettings {
     public static final ForgeConfigSpec.ConfigValue<String> TTS_VOICE;
     public static final ForgeConfigSpec.DoubleValue TTS_RATE;
     public static final ForgeConfigSpec.IntValue STATUS_AUTO_CLOSE_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue DATAPAD_RINGTONE;
+    public static final ForgeConfigSpec.BooleanValue DATAPAD_NOTIFY_SOUND;
 
     public enum TtsEngine {
         /** เสียงแบบใหม่ของ Windows 10/11 (Settings > Time & language > Speech) — รองรับเสียงไทย เช่น Pattara */
@@ -32,6 +34,11 @@ public final class ClientSettings {
         b.push("status_window");
         STATUS_AUTO_CLOSE_SECONDS = b.comment("ถ้าเปิดหน้าต่างสถานะด้วยเสียง ให้ปิดเองหลังกี่วินาที (0 = ไม่ปิดเอง)")
                 .defineInRange("voice_auto_close_seconds", 10, 0, 300);
+        b.pop();
+
+        b.push("datapad");
+        DATAPAD_RINGTONE = b.comment("เสียงริงโทนตอนสายเข้า").define("ringtone", true);
+        DATAPAD_NOTIFY_SOUND = b.comment("เสียงแจ้งเตือนข้อความ/IG").define("notify_sound", true);
         b.pop();
         SPEC = b.build();
     }

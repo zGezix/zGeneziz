@@ -46,6 +46,7 @@ public final class VoiceAddon implements AddonInitializer {
     private PlasmoVoiceServer voiceServer;
 
     private ServerActivation activation;
+    private PhoneVoice phone;
     private final Map<UUID, Recording> recordings = new ConcurrentHashMap<>();
     private final ExecutorService decodeExecutor = Executors.newFixedThreadPool(2, r -> {
         Thread t = new Thread(r, "IsekaiStatus-VoiceDecode");
@@ -85,10 +86,17 @@ public final class VoiceAddon implements AddonInitializer {
             return ServerActivation.Result.HANDLED;
         });
         IsekaiStatusMod.LOGGER.info("[IsekaiStatus] Registered Plasmo Voice activation '{}'", ACTIVATION_NAME);
+        try {
+            phone = new PhoneVoice(voiceServer, this, activation.getId());
+            phone.init();
+        } catch (Throwable t) {
+            IsekaiStatusMod.LOGGER.error("[IsekaiStatus] Datapad phone voice failed to start", t);
+        }
     }
 
     @Override
     public void onAddonShutdown() {
+        if (phone != null) phone.shutdown();
         if (activation != null) voiceServer.getActivationManager().unregister(ACTIVATION_NAME);
         recordings.clear();
         decodeExecutor.shutdownNow();

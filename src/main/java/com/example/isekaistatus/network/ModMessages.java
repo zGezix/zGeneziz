@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModMessages {
-    private static final String PROTOCOL = "7";
+    private static final String PROTOCOL = "8";
     private static SimpleChannel INSTANCE;
     private static int packetId = 0;
     private static int id() { return packetId++; }
@@ -81,6 +81,48 @@ public class ModMessages {
                 .decoder(CrystalTeamC2SPacket::new)
                 .encoder(CrystalTeamC2SPacket::toBytes)
                 .consumerMainThread(CrystalTeamC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.DatapadOpC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.datapad.DatapadOpC2SPacket::new)
+                .encoder(com.example.isekaistatus.datapad.DatapadOpC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.DatapadOpC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.DatapadStateS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.datapad.DatapadStateS2CPacket::new)
+                .encoder(com.example.isekaistatus.datapad.DatapadStateS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.DatapadStateS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.DatapadEventS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.datapad.DatapadEventS2CPacket::new)
+                .encoder(com.example.isekaistatus.datapad.DatapadEventS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.DatapadEventS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.CallStateS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.datapad.CallStateS2CPacket::new)
+                .encoder(com.example.isekaistatus.datapad.CallStateS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.CallStateS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.ImageUploadC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.datapad.ImageUploadC2SPacket::new)
+                .encoder(com.example.isekaistatus.datapad.ImageUploadC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.ImageUploadC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.ImageReqC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.datapad.ImageReqC2SPacket::new)
+                .encoder(com.example.isekaistatus.datapad.ImageReqC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.ImageReqC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.datapad.ImageDataS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.datapad.ImageDataS2CPacket::new)
+                .encoder(com.example.isekaistatus.datapad.ImageDataS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.datapad.ImageDataS2CPacket::handle)
                 .add();
     }
 

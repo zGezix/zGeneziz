@@ -187,7 +187,7 @@ public final class HexCoreModel {
         quad(vc, p, t0, l0, tip, tip, color, light);
     }
 
-    static void box(VertexConsumer vc, PoseStack ps, float x0, float y0, float z0, float x1, float y1, float z1, int argb, int light) {
+    public static void box(VertexConsumer vc, PoseStack ps, float x0, float y0, float z0, float x1, float y1, float z1, int argb, int light) {
         PoseStack.Pose p = ps.last();
         quad(vc, p, new float[]{x0, y0, z1}, new float[]{x1, y0, z1}, new float[]{x1, y1, z1}, new float[]{x0, y1, z1}, argb, light);
         quad(vc, p, new float[]{x1, y0, z0}, new float[]{x0, y0, z0}, new float[]{x0, y1, z0}, new float[]{x1, y1, z0}, argb, light);

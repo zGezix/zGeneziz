@@ -57,12 +57,15 @@ public class ClientEvents {
         public static void onKeyRegister(RegisterKeyMappingsEvent event) {
             event.register(KeyBindings.OPEN_STATUS_KEY);
             event.register(KeyBindings.BURST_KEY);
+            event.register(KeyBindings.CALL_ACCEPT_KEY);
+            event.register(KeyBindings.CALL_END_KEY);
         }
 
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("status_window", StatusOverlay.INSTANCE);
             event.registerAboveAll("counter_burst", BurstHud.INSTANCE);
+            event.registerAboveAll("datapad", com.example.isekaistatus.client.datapad.DatapadHud.INSTANCE);
         }
 
         @SubscribeEvent
