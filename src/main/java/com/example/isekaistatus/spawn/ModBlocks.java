@@ -65,6 +65,15 @@ public final class ModBlocks {
                     .sound(SoundType.AMETHYST)));
 
     @SuppressWarnings("ConstantConditions")
+    public static final RegistryObject<Block> HOLOGRAM = BLOCKS.register("hologram_projector",
+            () -> new com.example.isekaistatus.hologram.HologramBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                    .strength(3f, 1200f).noOcclusion().lightLevel(st -> 7).sound(net.minecraft.world.level.block.SoundType.METAL)));
+    public static final RegistryObject<Item> HOLOGRAM_ITEM = ITEMS.register("hologram_projector",
+            () -> new net.minecraft.world.item.BlockItem(HOLOGRAM.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<com.example.isekaistatus.hologram.HologramBlockEntity>> HOLOGRAM_BE =
+            BLOCK_ENTITIES.register("hologram_projector", () -> BlockEntityType.Builder.of(com.example.isekaistatus.hologram.HologramBlockEntity::new,
+                    HOLOGRAM.get()).build(null));
+
     public static final RegistryObject<BlockEntityType<SpawnCrystalBlockEntity>> SPAWN_CRYSTAL_BE =
             BLOCK_ENTITIES.register("spawn_crystal", () -> BlockEntityType.Builder.of(SpawnCrystalBlockEntity::new,
                     CRYSTALS.values().stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
@@ -83,6 +92,7 @@ public final class ModBlocks {
                 output.accept(com.example.isekaistatus.core.ModEntities.ARENA_CORE_ITEM.get());
                 output.accept(ARENA_CRYSTAL.get());
                 output.accept(DATAPAD.get());
+                output.accept(HOLOGRAM_ITEM.get());
                 CRYSTAL_ITEMS.values().forEach(i -> output.accept(i.get()));
             })
             .build());

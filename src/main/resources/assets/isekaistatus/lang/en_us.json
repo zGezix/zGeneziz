@@ -19,5 +19,6 @@
   "pv.activation.isekai_phone_private": "Phone (private)",
   "key.isekaistatus.call_accept": "Accept call",
   "key.isekaistatus.call_end": "Hang up / decline",
-  "entity.isekaistatus.burst_shatter": "Burst Shatter"
+  "entity.isekaistatus.burst_shatter": "Burst Shatter",
+  "block.isekaistatus.hologram_projector": "Hologram Projector"
 }

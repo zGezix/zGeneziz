@@ -45,6 +45,7 @@ public class ClientEvents {
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(ModBlocks.SPAWN_CRYSTAL_BE.get(), CrystalRenderer::new);
+            event.registerBlockEntityRenderer(ModBlocks.HOLOGRAM_BE.get(), HologramRenderer::new);
             event.registerEntityRenderer(com.example.isekaistatus.core.ModEntities.ARENA_CORE.get(), ArenaCoreRenderer::new);
             event.registerEntityRenderer(com.example.isekaistatus.core.ModEntities.THROWN_ARENA_CORE.get(),
                     ThrownArenaCoreRenderer::new);

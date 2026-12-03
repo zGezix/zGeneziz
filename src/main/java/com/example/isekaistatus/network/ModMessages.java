@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModMessages {
-    private static final String PROTOCOL = "9";
+    private static final String PROTOCOL = "10";
     private static SimpleChannel INSTANCE;
     private static int packetId = 0;
     private static int id() { return packetId++; }
@@ -111,6 +111,18 @@ public class ModMessages {
                 .decoder(com.example.isekaistatus.datapad.ImageDataS2CPacket::new)
                 .encoder(com.example.isekaistatus.datapad.ImageDataS2CPacket::toBytes)
                 .consumerMainThread(com.example.isekaistatus.datapad.ImageDataS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.hologram.HologramOpenS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.hologram.HologramOpenS2CPacket::new)
+                .encoder(com.example.isekaistatus.hologram.HologramOpenS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.hologram.HologramOpenS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.hologram.HologramSaveC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.hologram.HologramSaveC2SPacket::new)
+                .encoder(com.example.isekaistatus.hologram.HologramSaveC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.hologram.HologramSaveC2SPacket::handle)
                 .add();
     }
 

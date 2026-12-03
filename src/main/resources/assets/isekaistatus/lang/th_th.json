@@ -19,5 +19,6 @@
   "pv.activation.isekai_phone_private": "โทรศัพท์ (ส่วนตัว)",
   "key.isekaistatus.call_accept": "รับสาย",
   "key.isekaistatus.call_end": "วางสาย / ปฏิเสธ",
-  "entity.isekaistatus.burst_shatter": "ผลึกระเบิด"
+  "entity.isekaistatus.burst_shatter": "ผลึกระเบิด",
+  "block.isekaistatus.hologram_projector": "เครื่องฉายโฮโลแกรม"
 }
