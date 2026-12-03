@@ -30,7 +30,9 @@ public final class StatusOverlay implements IGuiOverlay {
     public static final StatusOverlay INSTANCE = new StatusOverlay();
 
     private static final int W = 200, H = 232;
-    private static final float TILT_DEG = 26f;      // มุมเอียงของแผง (ขอบขวาเอนไปด้านหลัง)
+    private static final float TILT_DEG = 36f;      // มุมเอียงซ้าย-ขวา (ขอบขวาเอนไปด้านหลัง)
+    private static final float PITCH_DEG = 7f;      // ขอบบนเอนไปด้านหลัง → ด้านข้างเอียงแบบ "ล่างออกขวา"
+    private static final float SCALE = 1.3f;
     private static final float FOV_DEG = 50f;
     private static final float OPEN_MS = 700f, CLOSE_MS = 380f;
 
@@ -116,11 +118,12 @@ public final class StatusOverlay implements IGuiOverlay {
         ps.setIdentity();
         try {
             ps.translate(-sw / 2f, -sh / 2f, -dist);
-            float pivotX = sw - W * 0.60f + yawSway * -1.2f;
-            float pivotY = sh * 0.5f + pitchSway * -1.0f;
+            float pivotX = sw - W * SCALE * 0.62f + yawSway * -1.2f;
+            float pivotY = sh * 0.47f + pitchSway * -1.0f;
             ps.translate(pivotX, pivotY, 0f);
             ps.mulPose(Axis.YP.rotationDegrees(TILT_DEG + yawSway * 0.35f));
-            ps.mulPose(Axis.XP.rotationDegrees(-3f + pitchSway * 0.25f));
+            ps.mulPose(Axis.XP.rotationDegrees(PITCH_DEG + pitchSway * 0.25f));
+            ps.scale(SCALE, SCALE, SCALE);
             drawPanel(g, ps, mc, player, p);
         } finally {
             g.flush();
