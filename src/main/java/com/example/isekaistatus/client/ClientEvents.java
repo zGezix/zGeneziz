@@ -39,13 +39,7 @@ public class ClientEvents {
         /** โหลดโมเดลคริสตัลจุดเกิด (OBJ) ที่ไม่ได้ผูกกับบล็อกโดยตรง */
         @SubscribeEvent
         public static void onRegisterModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
-            for (com.example.isekaistatus.spawn.CrystalType t : com.example.isekaistatus.spawn.CrystalType.values())
-                for (String part : CrystalRenderer.PARTS) {
-                    net.minecraft.resources.ResourceLocation id = CrystalRenderer.model(t, part);
-                    if (net.minecraft.client.Minecraft.getInstance().getResourceManager()
-                            .getResource(new net.minecraft.resources.ResourceLocation(id.getNamespace(), "models/" + id.getPath() + ".json")).isPresent())
-                        event.register(id);
-                }
+            for (String name : CrystalRenderer.MODELS) event.register(CrystalRenderer.model(name));
         }
 
         @SubscribeEvent
