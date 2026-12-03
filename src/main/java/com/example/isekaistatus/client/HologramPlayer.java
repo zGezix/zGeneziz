@@ -12,21 +12,32 @@ import java.util.Map;
 
 /**
  * ผู้เล่นจำลองฝั่ง client สำหรับโฮโลแกรม (ไม่ได้อยู่ในโลกจริง)
- * ใช้ UUID ของผู้เล่นตัวจริง → Figura จะโหลด avatar ของคนนั้นมาแสดงให้เอง
+ * - โหมดปกติ: ใช้ UUID ของผู้เล่นตัวจริง → สกิน/Figura ตามที่คนนั้นใช้อยู่ตอนนี้
+ * - โหมดแช่แข็ง: ใช้ UUID ปลอม + สกิน/Figura ที่บันทึกไว้ → คนนั้นเปลี่ยนสกินทีหลัง โฮโลก็ไม่เปลี่ยน
  */
 public class HologramPlayer extends RemotePlayer {
     private ResourceLocation skin;
     private String model;
+    private final String skinKey;
+    private final boolean slim;
 
-    public HologramPlayer(ClientLevel level, GameProfile profile) {
+    public HologramPlayer(ClientLevel level, GameProfile profile, String skinKey, boolean slim) {
         super(level, profile);
-        getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7F); // โชว์ชั้นหมวก/เสื้อ/แขนเสื้อของสกิน
-        invalidateCaps(); // ไม่ให้ Epic Fight จับไปวาดแทน (เอนทิตีนี้ไม่ได้เข้าโลกจริง)
+        this.skinKey = skinKey == null ? "" : skinKey;
+        this.slim = slim;
+        getEntityData().set(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0x7F);
+        invalidateCaps();
         noPhysics = true;
     }
 
     private void loadSkin() {
         if (skin != null) return;
+        if (!skinKey.isEmpty()) {
+            ResourceLocation rl = HoloAssetCache.skin(skinKey);
+            if (rl != null) { skin = rl; model = slim ? "slim" : "default"; return; }
+            // ยังโหลดไม่เสร็จ: ใช้สกินชั่วคราว แต่ไม่ cache ไว้
+            return;
+        }
         try {
             Map<MinecraftProfileTexture.Type, MinecraftProfileTexture> map = Minecraft.getInstance().getSkinManager().getInsecureSkinInformation(getGameProfile());
             MinecraftProfileTexture t = map.get(MinecraftProfileTexture.Type.SKIN);
@@ -43,13 +54,13 @@ public class HologramPlayer extends RemotePlayer {
     @Override
     public ResourceLocation getSkinTextureLocation() {
         loadSkin();
-        return skin;
+        return skin != null ? skin : DefaultPlayerSkin.getDefaultSkin(getUUID());
     }
 
     @Override
     public String getModelName() {
         loadSkin();
-        return model;
+        return model != null ? model : (slim ? "slim" : "default");
     }
 
     @Override

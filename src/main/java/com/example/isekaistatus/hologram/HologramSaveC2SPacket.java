@@ -38,6 +38,7 @@ public class HologramSaveC2SPacket {
         String name = d.name.trim();
         if (name.equals(be.targetName) && be.profileTag != null) { be.sync(); p.displayClientMessage(Component.literal("§b✦ §fบันทึกโฮโลแกรมแล้ว"), true); return; }
         be.targetName = name;
+        be.skinKey = ""; be.figKey = ""; // เปลี่ยนคน → ล้างรูปลักษณ์ที่แช่แข็งไว้ของคนเก่า
         if (name.isEmpty()) { be.profileTag = null; be.sync(); return; }
 
         MinecraftServer server = p.server;

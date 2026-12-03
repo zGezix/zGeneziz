@@ -28,7 +28,7 @@ import java.util.List;
 public class CrystalRenderer implements BlockEntityRenderer<SpawnCrystalBlockEntity> {
     /** ทุกชิ้นที่ต้องโหลด (crystal_<type>_<part>) */
     public static final List<String> MODELS = List.of(
-            "cyber_base", "cyber_glow", "cyber_floatglow", "cyber_spin_glow", "cyber_spin2_glow", "cyber_holo_glow",
+            "cyber_base", "cyber_glass", "cyber_glow", "cyber_floatglow", "cyber_spin_glow", "cyber_spin2_glow", "cyber_holo_glow",
             "cyber_halo_glow", "cyber_scan_glow", "cyber_bead_glow",
             "fantasy_base", "fantasy_glow", "fantasy_floatglow", "fantasy_tips_glow", "fantasy_orbit_glow",
             "fantasy_rings_glow", "fantasy_runes_glow", "fantasy_hex_glow", "fantasy_motes_glow",
@@ -45,7 +45,7 @@ public class CrystalRenderer implements BlockEntityRenderer<SpawnCrystalBlockEnt
 
     // ---- per-frame state ----
     private PoseStack ps;
-    private VertexConsumer vc;
+    private MultiBufferSource bufs;
     private int light;
     private String id;
 
@@ -53,14 +53,21 @@ public class CrystalRenderer implements BlockEntityRenderer<SpawnCrystalBlockEnt
     public void render(SpawnCrystalBlockEntity be, float partialTick, PoseStack poseStack, MultiBufferSource buf, int packedLight, int overlay) {
         CrystalType type = be.getCrystalType();
         ps = poseStack; light = packedLight; id = type.id;
-        vc = buf.getBuffer(Sheets.translucentCullBlockSheet());
+        bufs = buf;
         float t = (be.getLevel() != null ? be.getLevel().getGameTime() % 240000L : 0) + partialTick
                 + (be.getBlockPos().asLong() % 997) * 0.37f;
 
         ps.pushPose();
         ps.translate(0.5, 0, 0.5);
         part("base", 1f);
+        part("glass", 1f);
         part("glow", 0.82f + 0.18f * Mth.sin(t * 0.08f));
+        // ไกลเกิน 32 บล็อก: เห็นแค่ฐาน ไม่ต้องวาดชิ้นที่ขยับ (ประหยัด FPS)
+        net.minecraft.world.phys.Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (cam.distanceToSqr(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY() + 2, be.getBlockPos().getZ() + 0.5) > 32 * 32) {
+            ps.popPose();
+            return;
+        }
         switch (type) {
             case CYBER -> cyber(t);
             case FANTASY -> fantasy(t);
@@ -209,13 +216,16 @@ public class CrystalRenderer implements BlockEntityRenderer<SpawnCrystalBlockEnt
         if (model == null || model == mc.getModelManager().getMissingModel()) return;
         boolean glow = name.contains("glow");
         float c = Mth.clamp(bright, 0f, 1f);
+        // ทึบ = solid, เรืองแสง = cutout (ไม่ต้องเรียงลำดับความลึกทุกเฟรม), แก้วเท่านั้นที่ใช้ translucent
+        VertexConsumer vc = bufs.getBuffer(name.equals("glass") ? Sheets.translucentCullBlockSheet()
+                : glow ? Sheets.cutoutBlockSheet() : Sheets.solidBlockSheet());
         mc.getBlockRenderer().getModelRenderer().renderModel(ps.last(), vc, null, model, c, c, c,
-                glow ? FULL : light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.translucent());
+                glow ? FULL : light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
     }
 
     @Override
-    public boolean shouldRenderOffScreen(SpawnCrystalBlockEntity be) { return true; }
+    public boolean shouldRenderOffScreen(SpawnCrystalBlockEntity be) { return false; }
 
     @Override
-    public int getViewDistance() { return 128; }
+    public int getViewDistance() { return 96; }
 }

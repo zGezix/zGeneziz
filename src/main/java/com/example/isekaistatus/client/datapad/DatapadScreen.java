@@ -317,9 +317,20 @@ public class DatapadScreen extends Screen {
         if (age > 900) return;
         float a = age < 500 ? 1f : 1f - (age - 500) / 400f;
         g.fill(sx, sy, sx + sw, sy + sh, alpha(0xFF050A12, a));
-        float s = 6 + Math.min(1f, age / 400f) * 8;
-        star(g, sx + sw / 2f, sy + sh / 2f - 8, s, alpha(CYAN, a));
-        textC(g, font, "CELESTIX", sx + sw / 2f, sy + sh / 2f + 10, alpha(TEXT, Math.max(0.05f, a)), 1f);
+        int lw = (int) (Math.min(sw - 30, 160) * (0.85f + 0.15f * Math.min(1f, age / 400f))), lh = lw * 108 / 256;
+        logo(g, sx + (sw - lw) / 2, sy + (sh - lh) / 2 - 6, lw, a);
+    }
+
+    private static final net.minecraft.resources.ResourceLocation LOGO =
+            new net.minecraft.resources.ResourceLocation(com.example.isekaistatus.IsekaiStatusMod.MOD_ID, "textures/gui/celestix_logo.png");
+
+    /** โลโก้ Celestix (256x108) */
+    private static void logo(GuiGraphics g, int x, int y, int w, float a) {
+        int h = w * 108 / 256;
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        g.setColor(1f, 1f, 1f, Math.max(0f, Math.min(1f, a)));
+        g.blit(LOGO, x, y, w, h, 0, 0, 256, 108, 256, 108);
+        g.setColor(1f, 1f, 1f, 1f);
     }
 
     private void fieldBg(GuiGraphics g, int x, int y, int w, boolean focus) {
@@ -1276,16 +1287,16 @@ public class DatapadScreen extends Screen {
 
         // เกี่ยวกับ / เครดิต
         y = section(g, y, "เกี่ยวกับ");
-        int ch2 = 74;
+        int lw = Math.min(cw - 24, 200), lh = lw * 108 / 256;
+        int ch2 = lh + 62;
         rgrad(g, cx, y, cw, ch2, 8, 0xE0102238, 0xE0081220);
-        for (int i = 4; i > 0; i--) circle(g, cx + 30, y + ch2 / 2f, 10 + i * 5, alpha(CYAN, 0.04f));
-        float spin = (System.currentTimeMillis() % 4000) / 4000f;
-        star(g, cx + 30, y + ch2 / 2f, 12 + (float) Math.sin(spin * 6.283f), CYAN);
-        text(g, font, "CELESTIX PROJECT", cx + 56, y + 10, TEXT, 1.3f);
-        text(g, font, "Credit: Celestix Project", cx + 56, y + 26, CYAN, 0.9f);
-        text(g, font, "Datapad • " + OS_VERSION, cx + 56, y + 38, SUB, 0.85f);
-        text(g, font, "Isekai Status Mod", cx + 56, y + 49, SUB, 0.85f);
-        text(g, font, "© Celestix Project — All rights reserved", cx + 56, y + 60, DIM, 0.75f);
+        float pulse = 0.85f + 0.15f * (float) Math.sin((System.currentTimeMillis() % 4000) / 4000f * 6.283f);
+        logo(g, cx + (cw - lw) / 2, y + 6, lw, pulse);
+        int ty = y + lh + 10;
+        textC(g, font, "Credit: Celestix Project", cx + cw / 2f, ty, CYAN, 0.9f);
+        textC(g, font, "Datapad • " + OS_VERSION, cx + cw / 2f, ty + 12, SUB, 0.85f);
+        textC(g, font, "Isekai Status Mod", cx + cw / 2f, ty + 23, SUB, 0.85f);
+        textC(g, font, "© Celestix Project — All rights reserved", cx + cw / 2f, ty + 35, DIM, 0.75f);
         y += ch2 + 6;
         endContent(y);
     }

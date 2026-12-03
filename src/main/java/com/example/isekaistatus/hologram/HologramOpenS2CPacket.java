@@ -15,6 +15,7 @@ public class HologramOpenS2CPacket {
     public final float radius, scale, yaw, height;
     public final int mode;
     public final boolean showName;
+    public boolean hasSkin, hasFig, slim;
 
     public HologramOpenS2CPacket(BlockPos pos, String name, float radius, float scale, float yaw, float height, int mode, boolean showName) {
         this.pos = pos; this.name = name; this.radius = radius; this.scale = scale; this.yaw = yaw; this.height = height; this.mode = mode; this.showName = showName;
@@ -24,12 +25,14 @@ public class HologramOpenS2CPacket {
         pos = buf.readBlockPos(); name = buf.readUtf(32);
         radius = buf.readFloat(); scale = buf.readFloat(); yaw = buf.readFloat(); height = buf.readFloat();
         mode = buf.readVarInt(); showName = buf.readBoolean();
+        hasSkin = buf.readBoolean(); hasFig = buf.readBoolean(); slim = buf.readBoolean();
     }
 
     public void toBytes(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos); buf.writeUtf(name, 32);
         buf.writeFloat(radius); buf.writeFloat(scale); buf.writeFloat(yaw); buf.writeFloat(height);
         buf.writeVarInt(mode); buf.writeBoolean(showName);
+        buf.writeBoolean(hasSkin); buf.writeBoolean(hasFig); buf.writeBoolean(slim);
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {

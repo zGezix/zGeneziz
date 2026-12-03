@@ -23,6 +23,9 @@ public class HologramBlockEntity extends BlockEntity {
     public float radius = 6f, scale = 1f, yaw = 0f, height = 0f;
     public int mode = MODE_LOOK;
     public boolean showName = true;
+    /** รูปลักษณ์ที่แช่แข็งไว้ (ว่าง = ใช้สกินปัจจุบันของผู้เล่น) */
+    public String skinKey = "", figKey = "";
+    public boolean slim;
 
     // ฝั่ง client เท่านั้น
     public float appear;
@@ -55,6 +58,9 @@ public class HologramBlockEntity extends BlockEntity {
         tag.putFloat("Height", height);
         tag.putInt("Mode", mode);
         tag.putBoolean("ShowName", showName);
+        tag.putString("SkinKey", skinKey);
+        tag.putString("FigKey", figKey);
+        tag.putBoolean("Slim", slim);
     }
 
     @Override
@@ -70,7 +76,13 @@ public class HologramBlockEntity extends BlockEntity {
         height = tag.getFloat("Height");
         mode = tag.contains("Mode") ? tag.getInt("Mode") : MODE_LOOK;
         showName = !tag.contains("ShowName") || tag.getBoolean("ShowName");
+        String sk = tag.getString("SkinKey"), fk = tag.getString("FigKey");
+        boolean sl = tag.getBoolean("Slim");
+        if (!sk.equals(skinKey) || !fk.equals(figKey) || sl != slim) clientCache = null;
+        skinKey = sk; figKey = fk; slim = sl;
     }
+
+    public boolean frozen() { return !skinKey.isEmpty() || !figKey.isEmpty(); }
 
     @Override
     public CompoundTag getUpdateTag() {

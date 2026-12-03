@@ -18,7 +18,7 @@ import static com.example.isekaistatus.client.datapad.Ui.*;
  *  0 CYBER   : โดนแฮ็ก — ERROR เด้งรัวๆ จอกริช RGB แยก กำลังรีบูต
  *  1 FANTASY : คริสตัลโผล่กลางจอ ร้าว แล้วแตกกระจาย
  *  2 DEMON   : ถูกพิพากษา — วงแหวนเทพแตกเป็นสีเลือด เลือดไหลจากขอบจอ
- *  3 MONSTER : ถูกกลืนกิน — รอยกรงเล็บฉีกจอ วงเวทแดง คริสตัลแดงลอย
+ *  3 MONSTER : ถูกกลืนกิน — จอสั่น หนวด วงเวทแดง คริสตัลแดงลอย
  */
 public final class DeathScreenOverlay implements IGuiOverlay {
     public static final DeathScreenOverlay INSTANCE = new DeathScreenOverlay();
@@ -27,6 +27,11 @@ public final class DeathScreenOverlay implements IGuiOverlay {
     private static String cause = "";
     private static long seed;
     private static int soundStep;
+    private static final String[] HEX = new String[64];
+    static {
+        Random r = new Random(67);
+        for (int i = 0; i < HEX.length; i++) HEX[i] = Integer.toHexString(r.nextInt(0xFFFF)).toUpperCase();
+    }
 
     public static void start(int t, int ticks, String c) {
         type = t;
@@ -55,12 +60,19 @@ public final class DeathScreenOverlay implements IGuiOverlay {
         sounds(t);
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
+        // รวมการวาดทั้งหมดเป็นชุดเดียว (เดิม fill/drawString แต่ละครั้ง = 1 draw call → FPS ดรอป)
+        g.drawManaged(() -> draw(g, f, w, h, t, total, fade, now));
+        g.pose().popPose();
+    }
+
+    private void draw(GuiGraphics g, Font f, int w, int h, float t, float total, float fade, long now) {
         switch (type) {
             case 0 -> cyber(g, f, w, h, t, total, fade);
             case 1 -> fantasy(g, f, w, h, t, fade);
             case 2 -> demon(g, f, w, h, t, fade);
             default -> monster(g, f, w, h, t, fade);
         }
+        g.flush();
         // นับถอยหลัง + สาเหตุ
         int left = Math.max(0, (int) Math.ceil((endMs - now) / 1000.0));
         if (t > 1.2f) {
@@ -70,14 +82,13 @@ public final class DeathScreenOverlay implements IGuiOverlay {
             String cd = (type == 0 ? "RESPAWN IN " : "ฟื้นคืนที่คริสตัลของโลกในอีก ") + left + (type == 0 ? "s" : " วินาที");
             textC(g, f, cd, w / 2f, h - 32, alpha(accent, a), 1f);
         }
-        g.pose().popPose();
     }
 
     private void sounds(float t) {
         if (type == 1 && soundStep == 0 && t > 1.5f) { soundStep = 1; play(SoundEvents.AMETHYST_CLUSTER_BREAK, 1f, 0.7f); play(SoundEvents.GLASS_BREAK, 0.8f, 0.9f); }
         if (type == 0 && t > soundStep * 0.18f && soundStep < 12) { soundStep++; play(SoundEvents.NOTE_BLOCK_BIT.value(), 0.35f, 0.5f + (soundStep % 4) * 0.15f); }
         if (type == 2 && soundStep == 0 && t > 0.8f) { soundStep = 1; play(SoundEvents.ANVIL_LAND, 0.5f, 0.5f); }
-        if (type == 3 && t > 0.1f + soundStep * 0.12f && soundStep < 3) { soundStep++; play(SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f + soundStep * 0.1f); }
+
     }
 
     // ================= ตัวช่วย =================
@@ -112,10 +123,10 @@ public final class DeathScreenOverlay implements IGuiOverlay {
         int e = Math.max(40, h / 4);
         g.fillGradient(0, 0, w, e, c, z);
         g.fillGradient(0, h - e, w, h, z, c);
-        for (int i = 0; i < e; i += 2) {
+        for (int i = 0; i < e; i += 4) {
             int ca = alpha(col, a * (1 - i / (float) e));
-            g.fill(i, 0, i + 2, h, ca);
-            g.fill(w - i - 2, 0, w - i, h, ca);
+            g.fill(i, 0, i + 4, h, ca);
+            g.fill(w - i - 4, 0, w - i, h, ca);
         }
     }
 
@@ -131,16 +142,16 @@ public final class DeathScreenOverlay implements IGuiOverlay {
         // แสงวาบตอนเริ่ม
         if (t < 0.25f) g.fill(0, 0, w, h, alpha(0xFFFFFFFF, (0.25f - t) * 3f * fade));
         // เส้นสแกน
-        for (int y = 0; y < h; y += 3) g.fill(0, y, w, y + 1, alpha(0xFF000000, 0.35f * fade));
+        for (int y = 0; y < h; y += 4) g.fill(0, y, w, y + 1, alpha(0xFF000000, 0.35f * fade));
         // ฝนเลขฐานสิบหก ด้านข้าง
         long tick = (long) (t * 14);
         Random hr = new Random(seed ^ 77);
-        for (int col = 0; col < 10; col++) {
-            int x = col < 5 ? 6 + col * 22 : w - 110 + (col - 5) * 22;
+        for (int col = 0; col < 8; col++) {
+            int x = col < 4 ? 6 + col * 26 : w - 104 + (col - 4) * 26;
             int speed = 20 + hr.nextInt(40);
-            for (int i = 0; i < h / 10 + 2; i++) {
-                int y = (int) ((i * 10 + t * speed) % (h + 20)) - 10;
-                String s = Integer.toHexString(new Random(col * 1000L + i + tick / 3).nextInt(0xFFFF)).toUpperCase();
+            for (int i = 0; i < h / 12 + 2; i++) {
+                int y = (int) ((i * 12 + t * speed) % (h + 24)) - 12;
+                String s = HEX[(int) ((col * 13 + i * 7 + tick / 3) & 63)];
                 g.drawString(f, s, x, y, alpha(i % 7 == 0 ? 0xFFFF4D6D : 0xFF2EC4D6, 0.35f * fade), false);
             }
         }
@@ -152,6 +163,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
             int c = gr.nextInt(3) == 0 ? 0xFFFF2D55 : gr.nextBoolean() ? 0xFF00E5FF : 0xFFFFFFFF;
             g.fill(dx, y, w + dx, y + hh, alpha(c, (0.12f + gr.nextFloat() * 0.3f) * fade));
         }
+        g.flush();
         // หน้าต่าง error เด้ง
         int shown = Math.min(ERRORS.length, (int) (t / 0.18f) + 1);
         for (int i = 0; i < shown; i++) {
@@ -170,6 +182,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
             g.fill(bx + bw - 44, by + bh - 14, bx + bw - 6, by + bh - 4, alpha(0xFF1F2A38, fade));
             g.drawString(f, "OK", bx + bw - 31, by + bh - 13, alpha(0xFFB8ECFF, fade), false);
             g.fill(bx, by, bx + bw, by + 1, alpha(0xFFFF4D6D, fade));
+            g.flush();
         }
         // ERROR ตัวใหญ่ RGB แยก
         float s = 5f;
@@ -202,7 +215,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
         float shatter = 1.5f;
         Random r = new Random(seed);
         // ฝุ่นดาวลอยขึ้น
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 30; i++) {
             float x = r.nextFloat() * w, sp = 10 + r.nextFloat() * 30;
             float y = h - ((t * sp + r.nextFloat() * h) % (h + 10));
             g.fill((int) x, (int) y, (int) x + 1, (int) y + 1, alpha(0xFFF3C6FF, (0.3f + 0.5f * r.nextFloat()) * fade));
@@ -238,7 +251,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
             // เศษคริสตัลกระเด็น
             Random sr = new Random(seed ^ 1234);
             float a = Math.max(0, 1 - k / 2.2f) * fade;
-            for (int i = 0; i < 34; i++) {
+            for (int i = 0; i < 22; i++) {
                 double ang = sr.nextDouble() * Math.PI * 2;
                 float sp = 90 + sr.nextFloat() * 220;
                 float dist = sp * easeOut(Math.min(1f, k / 1.4f));
@@ -252,6 +265,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
             }
             for (int i = 0; i < 4; i++) ring(g, cx, cy, 20 + k * (160 + i * 60), 2f, alpha(0xFFF3C6FF, Math.max(0, 0.6f - k * 0.5f) * fade));
         }
+        g.flush();
         if (t > 1.7f) {
             float a = Math.min(1f, (t - 1.7f) / 0.6f) * fade;
             textC(g, f, "YOU HAVE FALLEN", w / 2f, h / 2f - 14, alpha(0xFFF3C6FF, a), 3f);
@@ -365,18 +379,7 @@ public final class DeathScreenOverlay implements IGuiOverlay {
         g.fill(-3, -3, 3, 3, alpha(0xFFFFD0D6, fade));
         g.pose().popPose();
         g.pose().popPose();
-        // รอยกรงเล็บ (ไม่สั่นตามจอ)
-        for (int i = 0; i < 3; i++) {
-            float st = 0.1f + i * 0.12f;
-            if (t < st) continue;
-            float k = easeOut((t - st) / 0.12f);
-            float x1 = w * (0.22f + i * 0.17f), y1 = h * 0.12f, x2 = x1 + w * 0.3f, y2 = h * 0.88f;
-            float ex = x1 + (x2 - x1) * k, ey = y1 + (y2 - y1) * k;
-            float a = Math.max(0.35f, 1 - (t - st) * 0.6f) * fade;
-            line(g, x1, y1, ex, ey, 9, alpha(0xFF7A0A10, a));
-            line(g, x1, y1, ex, ey, 4, alpha(0xFFFF5A3C, a));
-            line(g, x1, y1, ex, ey, 1.5f, alpha(0xFFFFE0C0, a));
-        }
+        g.flush();
         if (t > 1.0f) {
             float a = Math.min(1f, (t - 1.0f) / 0.6f) * fade;
             textC(g, f, "DEVOURED", w / 2f + 2, h / 2f - 66, alpha(0xFF200004, a), 4f);

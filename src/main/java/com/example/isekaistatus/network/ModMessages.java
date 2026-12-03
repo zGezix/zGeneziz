@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModMessages {
-    private static final String PROTOCOL = "11";
+    private static final String PROTOCOL = "12";
     private static SimpleChannel INSTANCE;
     private static int packetId = 0;
     private static int id() { return packetId++; }
@@ -129,6 +129,24 @@ public class ModMessages {
                 .decoder(com.example.isekaistatus.network.DeathFxS2CPacket::new)
                 .encoder(com.example.isekaistatus.network.DeathFxS2CPacket::toBytes)
                 .consumerMainThread(com.example.isekaistatus.network.DeathFxS2CPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.hologram.HoloAssetUploadC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.hologram.HoloAssetUploadC2SPacket::new)
+                .encoder(com.example.isekaistatus.hologram.HoloAssetUploadC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.hologram.HoloAssetUploadC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.hologram.HoloAssetReqC2SPacket.class, id(), NetworkDirection.PLAY_TO_SERVER)
+                .decoder(com.example.isekaistatus.hologram.HoloAssetReqC2SPacket::new)
+                .encoder(com.example.isekaistatus.hologram.HoloAssetReqC2SPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.hologram.HoloAssetReqC2SPacket::handle)
+                .add();
+
+        net.messageBuilder(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
+                .decoder(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket::new)
+                .encoder(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket::toBytes)
+                .consumerMainThread(com.example.isekaistatus.hologram.HoloAssetDataS2CPacket::handle)
                 .add();
     }
 

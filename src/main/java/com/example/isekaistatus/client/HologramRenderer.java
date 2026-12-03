@@ -122,17 +122,36 @@ public class HologramRenderer implements BlockEntityRenderer<HologramBlockEntity
     }
 
     private static HologramPlayer player(HologramBlockEntity be, Minecraft mc) {
-        if (be.clientCache instanceof HologramPlayer hp && hp.level() == mc.level) return hp;
+        if (be.clientCache instanceof HologramPlayer hp && hp.level() == mc.level) {
+            // โหมดแช่แข็ง: ถ้า Figura ล้าง avatar ไป (เช่นเปลี่ยนโลก) ใส่กลับให้
+            if (!be.figKey.isEmpty() && (mc.level.getGameTime() % 40 == 0) && !HoloFigura.isLoaded(hp.getUUID())) applyFig(be, hp);
+            return hp;
+        }
         GameProfile gp = be.profile();
         if (gp == null || gp.getId() == null) return null;
         try {
-            HologramPlayer hp = new HologramPlayer(mc.level, gp);
+            GameProfile use = gp;
+            if (be.frozen()) {
+                // UUID ปลอม (version 3) → Essential/Figura จะไม่ดึงรูปลักษณ์ล่าสุดของตัวจริงมาทับ
+                java.util.UUID fake = java.util.UUID.nameUUIDFromBytes(("isekai_holo:" + be.getBlockPos().asLong() + ":" + be.skinKey + ":" + be.figKey).getBytes());
+                use = new GameProfile(fake, gp.getName());
+                use.getProperties().putAll(gp.getProperties());
+            }
+            HologramPlayer hp = new HologramPlayer(mc.level, use, be.skinKey, be.slim);
+            if (!be.figKey.isEmpty() && !applyFig(be, hp)) return hp; // รอไฟล์ Figura ยังไม่ cache
             be.clientCache = hp;
             return hp;
         } catch (Throwable ex) {
             if (!warned) { warned = true; IsekaiStatusMod.LOGGER.warn("[Hologram] create failed", ex); }
             return null;
         }
+    }
+
+    private static boolean applyFig(HologramBlockEntity be, HologramPlayer hp) {
+        net.minecraft.nbt.CompoundTag nbt = HoloAssetCache.figura(be.figKey);
+        if (nbt == null) return false;
+        HoloFigura.apply(hp.getUUID(), nbt);
+        return true;
     }
 
     private static float easeOut(float x) {

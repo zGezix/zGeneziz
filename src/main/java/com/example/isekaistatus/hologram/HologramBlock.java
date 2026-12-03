@@ -49,11 +49,14 @@ public class HologramBlock extends BaseEntityBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
         if (!sp.hasPermissions(2)) {
-            sp.displayClientMessage(Component.literal("§7เฉพาะ OP เท่านั้นที่ตั้งค่าโฮโลแกรมได้"), true);
+            if (level.getBlockEntity(pos) instanceof HologramBlockEntity be) HoloAssets.poke(sp, be);
             return InteractionResult.CONSUME;
         }
-        if (level.getBlockEntity(pos) instanceof HologramBlockEntity be)
-            ModMessages.sendToPlayer(new HologramOpenS2CPacket(pos, be.targetName, be.radius, be.scale, be.yaw, be.height, be.mode, be.showName), sp);
+        if (level.getBlockEntity(pos) instanceof HologramBlockEntity be) {
+            HologramOpenS2CPacket pkt = new HologramOpenS2CPacket(pos, be.targetName, be.radius, be.scale, be.yaw, be.height, be.mode, be.showName);
+            pkt.hasSkin = !be.skinKey.isEmpty(); pkt.hasFig = !be.figKey.isEmpty(); pkt.slim = be.slim;
+            ModMessages.sendToPlayer(pkt, sp);
+        }
         return InteractionResult.CONSUME;
     }
 }
