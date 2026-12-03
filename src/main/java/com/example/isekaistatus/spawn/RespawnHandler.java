@@ -187,7 +187,7 @@ public final class RespawnHandler {
         return feet.getCollisionShape(level, p).isEmpty() && feet.getFluidState().isEmpty()
                 && head.getCollisionShape(level, p.above()).isEmpty() && head.getFluidState().isEmpty()
                 && !below.getCollisionShape(level, p.below()).isEmpty()
-                && !(below.getBlock() instanceof SpawnCrystalBlock);
+                && !(below.getBlock() instanceof SpawnCrystalBlock) && !(below.getBlock() instanceof SpawnCrystalPartBlock);
     }
 
     @SubscribeEvent

@@ -28,6 +28,7 @@ public class IsekaiStatusMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientSettings.SPEC, "isekaistatus-client.toml");
 
         modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::sendImc);
 
         // โหลด addon ของ Plasmo Voice เฉพาะตอนที่ติดตั้ง Plasmo Voice ไว้
         // (แยกคลาสไว้ เพื่อไม่ให้ Java โหลดคลาสของ Plasmo Voice ถ้าไม่มี mod นั้น)
@@ -40,6 +41,15 @@ public class IsekaiStatusMod {
             }
         } else {
             LOGGER.info("[IsekaiStatus] Plasmo Voice not installed - only /grok <text> is available");
+        }
+    }
+
+    /** บอก Carry On ว่าห้ามอุ้มคริสตัลจุดเกิด (มี tag forge:immovable สำรองอีกชั้น) */
+    private void sendImc(final net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent event) {
+        if (!ModList.get().isLoaded("carryon")) return;
+        for (String id : new String[]{"crystal_cyber", "crystal_fantasy", "crystal_demon", "crystal_monster", "crystal_part"}) {
+            String full = MOD_ID + ":" + id;
+            net.minecraftforge.fml.InterModComms.sendTo("carryon", "blacklistBlock", () -> full);
         }
     }
 

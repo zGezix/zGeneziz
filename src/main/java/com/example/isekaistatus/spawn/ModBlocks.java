@@ -51,6 +51,19 @@ public final class ModBlocks {
         }
     }
 
+    /** ส่วนบนล่องหนของคริสตัล (ทำให้ hitbox สูงเท่าตัวคริสตัล) — ไม่มีไอเทม */
+    public static final RegistryObject<Block> CRYSTAL_PART = BLOCKS.register("crystal_part", () -> new SpawnCrystalPartBlock(
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(-1.0F, 3600000.0F)
+                    .noLootTable()
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn((s, g, p, e) -> false)
+                    .isSuffocating((s, g, p) -> false)
+                    .isViewBlocking((s, g, p) -> false)
+                    .sound(SoundType.AMETHYST)));
+
     @SuppressWarnings("ConstantConditions")
     public static final RegistryObject<BlockEntityType<SpawnCrystalBlockEntity>> SPAWN_CRYSTAL_BE =
             BLOCK_ENTITIES.register("spawn_crystal", () -> BlockEntityType.Builder.of(SpawnCrystalBlockEntity::new,

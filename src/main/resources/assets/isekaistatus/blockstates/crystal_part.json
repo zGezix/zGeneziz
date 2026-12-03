@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "part=1": {
+      "model": "isekaistatus:block/crystal_part"
+    },
+    "part=2": {
+      "model": "isekaistatus:block/crystal_part"
+    },
+    "part=3": {
+      "model": "isekaistatus:block/crystal_part"
+    },
+    "part=4": {
+      "model": "isekaistatus:block/crystal_part"
+    },
+    "part=5": {
+      "model": "isekaistatus:block/crystal_part"
+    }
+  }
+}

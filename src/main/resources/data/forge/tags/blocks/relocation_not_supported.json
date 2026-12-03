@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "isekaistatus:crystal_cyber",
+    "isekaistatus:crystal_fantasy",
+    "isekaistatus:crystal_demon",
+    "isekaistatus:crystal_monster",
+    "isekaistatus:crystal_part"
+  ]
+}

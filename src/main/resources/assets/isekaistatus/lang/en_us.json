@@ -6,5 +6,6 @@
   "block.isekaistatus.crystal_fantasy": "Fantasy World Spawn Crystal",
   "block.isekaistatus.crystal_demon": "God/Demon World Spawn Crystal",
   "block.isekaistatus.crystal_monster": "Monster World Rune Monolith",
-  "pv.activation.isekai_grok": "Grok (voice command)"
+  "pv.activation.isekai_grok": "Grok (voice command)",
+  "block.isekaistatus.crystal_part": "Spawn Crystal (upper part)"
 }

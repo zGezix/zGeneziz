@@ -6,5 +6,6 @@
   "block.isekaistatus.crystal_fantasy": "คริสตัลจุดเกิด โลกแฟนตาซี",
   "block.isekaistatus.crystal_demon": "คริสตัลจุดเกิด โลกเทพ/ปีศาจ",
   "block.isekaistatus.crystal_monster": "ศิลาอักขระจุดเกิด โลกมอนสเตอร์",
-  "pv.activation.isekai_grok": "Grok (สั่งด้วยเสียง)"
+  "pv.activation.isekai_grok": "Grok (สั่งด้วยเสียง)",
+  "block.isekaistatus.crystal_part": "คริสตัลจุดเกิด (ส่วนบน)"
 }

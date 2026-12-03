@@ -69,6 +69,14 @@ public class SpawnCrystalBlock extends BaseEntityBlock {
         super.onPlace(state, level, pos, oldState, moving);
         if (!level.isClientSide && level.getServer() != null && !oldState.is(state.getBlock())) {
             SpawnCrystalData.get(level.getServer()).getOrCreate(level.dimension(), pos, crystalType);
+            // วางส่วนบนล่องหนให้ hitbox สูงเท่าคริสตัล (ข้ามช่องที่มีบล็อกอื่นอยู่)
+            for (int i = 1; i < crystalType.height; i++) {
+                BlockPos up = pos.above(i);
+                if (level.isOutsideBuildHeight(up)) break;
+                if (level.getBlockState(up).canBeReplaced()) {
+                    level.setBlock(up, ModBlocks.CRYSTAL_PART.get().defaultBlockState().setValue(SpawnCrystalPartBlock.PART, i), Block.UPDATE_ALL);
+                }
+            }
         }
     }
 
@@ -77,6 +85,13 @@ public class SpawnCrystalBlock extends BaseEntityBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!level.isClientSide && level.getServer() != null && !state.is(newState.getBlock())) {
             SpawnCrystalData.get(level.getServer()).remove(level.dimension(), pos);
+            for (int i = 1; i <= 5; i++) {
+                BlockPos up = pos.above(i);
+                BlockState s = level.getBlockState(up);
+                if (s.getBlock() instanceof SpawnCrystalPartBlock && s.getValue(SpawnCrystalPartBlock.PART) == i) {
+                    level.setBlock(up, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
         }
         super.onRemove(state, level, pos, newState, moving);
     }
