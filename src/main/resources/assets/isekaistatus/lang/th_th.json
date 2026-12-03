@@ -11,5 +11,6 @@
   "item.isekaistatus.isekai_phone": "โทรศัพท์ต่างโลก",
   "item.isekaistatus.arena_core": "แกนสนามประลอง (Arena Core)",
   "entity.isekaistatus.arena_core": "แกนสนามประลอง",
-  "entity.isekaistatus.thrown_arena_core": "แกนสนามประลอง"
+  "entity.isekaistatus.thrown_arena_core": "แกนสนามประลอง",
+  "key.isekaistatus.burst": "ระเบิดคลื่นพลัง (Counter Burst)"
 }

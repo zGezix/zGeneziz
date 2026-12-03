@@ -11,5 +11,6 @@
   "item.isekaistatus.isekai_phone": "Isekai Phone",
   "item.isekaistatus.arena_core": "Arena Core",
   "entity.isekaistatus.arena_core": "Arena Core",
-  "entity.isekaistatus.thrown_arena_core": "Arena Core"
+  "entity.isekaistatus.thrown_arena_core": "Arena Core",
+  "key.isekaistatus.burst": "Counter Burst"
 }

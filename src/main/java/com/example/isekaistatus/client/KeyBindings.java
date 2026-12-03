@@ -9,6 +9,10 @@ public class KeyBindings {
     public static final String KEY_CATEGORY = "key.category.isekaistatus";
     public static final String KEY_OPEN_STATUS = "key.isekaistatus.open_status";
 
+    public static final KeyMapping BURST_KEY = new KeyMapping(
+            "key.isekaistatus.burst", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, KEY_CATEGORY
+    );
+
     public static final KeyMapping OPEN_STATUS_KEY = new KeyMapping(
             KEY_OPEN_STATUS, KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, KEY_CATEGORY
     );

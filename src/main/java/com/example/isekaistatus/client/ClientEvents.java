@@ -23,6 +23,11 @@ public class ClientEvents {
             while (KeyBindings.OPEN_STATUS_KEY.consumeClick()) {
                 StatusOverlay.toggle();
             }
+            while (KeyBindings.BURST_KEY.consumeClick()) {
+                if (BurstHud.charges() > 0) {
+                    com.example.isekaistatus.network.ModMessages.sendToServer(new com.example.isekaistatus.network.BurstC2SPacket());
+                }
+            }
         }
 
         /** คำสั่งฝั่ง client: /grokvoice list | /grokvoice test <ข้อความ> */
@@ -51,11 +56,13 @@ public class ClientEvents {
         @SubscribeEvent
         public static void onKeyRegister(RegisterKeyMappingsEvent event) {
             event.register(KeyBindings.OPEN_STATUS_KEY);
+            event.register(KeyBindings.BURST_KEY);
         }
 
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
             event.registerAboveAll("status_window", StatusOverlay.INSTANCE);
+            event.registerAboveAll("counter_burst", BurstHud.INSTANCE);
         }
 
         @SubscribeEvent
