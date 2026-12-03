@@ -9,7 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModMessages {
-    private static final String PROTOCOL = "8";
+    private static final String PROTOCOL = "9";
     private static SimpleChannel INSTANCE;
     private static int packetId = 0;
     private static int id() { return packetId++; }
@@ -22,18 +22,6 @@ public class ModMessages {
                 .serverAcceptedVersions(PROTOCOL::equals)
                 .simpleChannel();
         INSTANCE = net;
-
-        net.messageBuilder(OpenStatusS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-                .decoder(OpenStatusS2CPacket::new)
-                .encoder(OpenStatusS2CPacket::toBytes)
-                .consumerMainThread(OpenStatusS2CPacket::handle)
-                .add();
-
-        net.messageBuilder(GrokSpeakS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
-                .decoder(GrokSpeakS2CPacket::new)
-                .encoder(GrokSpeakS2CPacket::toBytes)
-                .consumerMainThread(GrokSpeakS2CPacket::handle)
-                .add();
 
         net.messageBuilder(CrystalInfoS2CPacket.class, id(), NetworkDirection.PLAY_TO_CLIENT)
                 .decoder(CrystalInfoS2CPacket::new)

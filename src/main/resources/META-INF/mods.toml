@@ -4,11 +4,11 @@ license="MIT"
 
 [[mods]]
 modId="isekaistatus"
-version="3.3.0"
+version="3.4.0"
 displayName="Isekai Status Mod"
 authors="ธนพัฒน์ พรมวิขัย (Thanapat)"
 description='''
-SAO-style status HUD, world spawn crystals and Grok voice commands for Minecraft 1.20.1.
+World spawn crystals, arenas with structures, Counter Burst and the Datapad phone for Minecraft 1.20.1. By Celestix Project.
 '''
 
 [[dependencies.isekaistatus]]
@@ -25,7 +25,7 @@ SAO-style status HUD, world spawn crystals and Grok voice commands for Minecraft
     ordering="NONE"
     side="BOTH"
 
-# ไม่บังคับ: ถ้ามี Plasmo Voice จะเปิดระบบสั่งด้วยเสียง ถ้าไม่มีก็ยังใช้ /grok <ข้อความ> ได้
+# ไม่บังคับ: ถ้ามี Plasmo Voice จะคุยโทรศัพท์ Datapad ด้วยเสียงได้
 [[dependencies.isekaistatus]]
     modId="plasmovoice"
     mandatory=false

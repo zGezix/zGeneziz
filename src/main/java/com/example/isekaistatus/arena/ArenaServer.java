@@ -116,10 +116,10 @@ public final class ArenaServer {
 
     /** เล่นเอฟเฟกต์ Effekseer กลางสนาม ผ่านคำสั่ง /spawnaaaparticle (ไม่ต้องคอมไพล์กับ AAA Particles) */
     private static void playEffects(MinecraftServer server, ArenaData data, Map<String, List<ArenaPlayersS2CPacket.Fighter>> fighters) {
-        if (!com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT_ENABLED.get()) return;
+        if (!com.example.isekaistatus.config.IsekaiConfig.ARENA_EFFECT_ENABLED.get()) return;
         if (server.getCommands().getDispatcher().getRoot().getChild("spawnaaaparticle") == null) return;
         long now = System.currentTimeMillis();
-        long interval = (long) (com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT_INTERVAL.get() * 1000);
+        long interval = (long) (com.example.isekaistatus.config.IsekaiConfig.ARENA_EFFECT_INTERVAL.get() * 1000);
         for (ArenaData.Arena a : data.all()) {
             if (fighters.get(a.name()).isEmpty()) {
                 LAST_EFFECT.remove(a.name());
@@ -139,7 +139,7 @@ public final class ArenaServer {
             var src = server.createCommandSourceStack().withLevel(level)
                     .withPosition(new net.minecraft.world.phys.Vec3(cx + 0.5, y + 0.02, cz + 0.5))
                     .withRotation(net.minecraft.world.phys.Vec2.ZERO).withPermission(4).withSuppressedOutput();
-            String effect = com.example.isekaistatus.config.GrokConfig.ARENA_EFFECT.get().replace("\"", "");
+            String effect = com.example.isekaistatus.config.IsekaiConfig.ARENA_EFFECT.get().replace("\"", "");
             server.getCommands().performPrefixedCommand(src, "spawnaaaparticle \"" + effect + "\" " + String.format(java.util.Locale.ROOT, "%.2f", scale));
         }
     }

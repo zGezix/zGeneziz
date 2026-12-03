@@ -29,16 +29,16 @@ final class PhoneVoice {
     static final String LINE = "isekai_phone", ACTIVATION = "isekai_phone";
     private final PlasmoVoiceServer voice;
     private final Object addon;
-    private final UUID grokActivationId;
+    private final UUID ignoredActivation;
     private ServerSourceLine line;
     private ServerActivation activation;
     /** key = ผู้ฟัง:ผู้พูด */
     private final Map<String, ServerDirectSource> sources = new ConcurrentHashMap<>();
 
-    PhoneVoice(PlasmoVoiceServer voice, Object addon, UUID grokActivationId) {
+    PhoneVoice(PlasmoVoiceServer voice, Object addon, UUID ignoredActivation) {
         this.voice = voice;
         this.addon = addon;
-        this.grokActivationId = grokActivationId;
+        this.ignoredActivation = ignoredActivation;
     }
 
     void init() {
@@ -67,12 +67,12 @@ final class PhoneVoice {
 
         voice.getEventBus().register(addon, PlayerSpeakEvent.class, EventPriority.LOW, e -> {
             UUID act = e.getPacket().getActivationId();
-            if (act.equals(grokActivationId) || act.equals(activation.getId()) || e.getPacket().isStereo()) return;
+            if (act.equals(ignoredActivation) || act.equals(activation.getId()) || e.getPacket().isStereo()) return;
             forward(e.getPlayer(), e.getPacket().getSequenceNumber(), e.getPacket().getData());
         });
         voice.getEventBus().register(addon, PlayerSpeakEndEvent.class, EventPriority.LOW, e -> {
             UUID act = e.getPacket().getActivationId();
-            if (act.equals(grokActivationId) || act.equals(activation.getId())) return;
+            if (act.equals(ignoredActivation) || act.equals(activation.getId())) return;
             end(e.getPlayer(), e.getPacket().getSequenceNumber());
         });
 

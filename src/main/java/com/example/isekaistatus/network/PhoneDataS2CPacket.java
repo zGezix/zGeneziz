@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public class PhoneDataS2CPacket {
     public record TeamInfo(String name, int color, List<String> members) {}
 
-    public final boolean open, op, canGrok;
+    public final boolean open, op;
     public final List<String[]> arenas;
     public final List<TeamInfo> teams;
     public final List<String> players;
@@ -23,12 +23,11 @@ public class PhoneDataS2CPacket {
     /** พรีเซ็ตสิ่งปลูกสร้าง {id, ชื่อ} */
     public final List<String[]> presets;
 
-    public PhoneDataS2CPacket(boolean open, boolean op, boolean canGrok, List<String[]> arenas, List<TeamInfo> teams,
+    public PhoneDataS2CPacket(boolean open, boolean op, List<String[]> arenas, List<TeamInfo> teams,
                               List<String> players, @Nullable BlockPos corner1, @Nullable BlockPos corner2, List<String[]> presets) {
         this.presets = presets;
         this.open = open;
         this.op = op;
-        this.canGrok = canGrok;
         this.arenas = arenas;
         this.teams = teams;
         this.players = players;
@@ -39,7 +38,6 @@ public class PhoneDataS2CPacket {
     public PhoneDataS2CPacket(FriendlyByteBuf buf) {
         open = buf.readBoolean();
         op = buf.readBoolean();
-        canGrok = buf.readBoolean();
         arenas = new ArrayList<>();
         int n = Math.min(buf.readVarInt(), 256);
         for (int i = 0; i < n; i++) arenas.add(new String[]{buf.readUtf(64), buf.readUtf(256), buf.readUtf(128)});
@@ -66,7 +64,6 @@ public class PhoneDataS2CPacket {
     public void toBytes(FriendlyByteBuf buf) {
         buf.writeBoolean(open);
         buf.writeBoolean(op);
-        buf.writeBoolean(canGrok);
         buf.writeVarInt(arenas.size());
         for (String[] a : arenas) {
             buf.writeUtf(a[0], 64);

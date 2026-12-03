@@ -2,7 +2,7 @@ package com.example.isekaistatus.combo;
 
 import com.example.isekaistatus.IsekaiStatusMod;
 import com.example.isekaistatus.arena.ArenaData;
-import com.example.isekaistatus.config.GrokConfig;
+import com.example.isekaistatus.config.IsekaiConfig;
 import com.example.isekaistatus.network.BurstChargesS2CPacket;
 import com.example.isekaistatus.network.ModMessages;
 import net.minecraft.core.particles.ParticleTypes;
@@ -56,7 +56,7 @@ public final class ComboBurst {
     }
 
     private static void startIframe(ServerPlayer p) {
-        IFRAME.put(p.getUUID(), System.currentTimeMillis() + (long) (GrokConfig.BURST_IFRAME.get() * 1000));
+        IFRAME.put(p.getUUID(), System.currentTimeMillis() + (long) (IsekaiConfig.BURST_IFRAME.get() * 1000));
         if (!p.isInvulnerable()) {
             p.setInvulnerable(true);              // vanilla: hurt() คืน false ก่อนทุกอย่าง (ไม่ดาเมจ/ไม่ฮิต/ไม่น็อคแบ็ค)
             p.getPersistentData().putBoolean(IFRAME_TAG, true);
@@ -124,22 +124,22 @@ public final class ComboBurst {
     // ---------- นับคอมโบที่โดน ----------
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHurt(LivingHurtEvent event) {
-        if (event.isCanceled() || !GrokConfig.BURST_ENABLED.get()) return;
+        if (event.isCanceled() || !IsekaiConfig.BURST_ENABLED.get()) return;
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == victim) return;
         if (!EpicFightCompat.hasPassive(victim)) return;
-        if (GrokConfig.BURST_ONLY_ARENA.get()
+        if (IsekaiConfig.BURST_ONLY_ARENA.get()
                 && ArenaData.get(victim.server).find(victim.level().dimension(), victim.position()) == null) return;
 
         long now = System.currentTimeMillis();
-        long window = (long) (GrokConfig.BURST_WINDOW.get() * 1000);
+        long window = (long) (IsekaiConfig.BURST_WINDOW.get() * 1000);
         Combo c = COMBOS.get(victim.getUUID());
         int count = (c == null || now - c.last() > window) ? 1 : c.count() + 1;
 
-        if (count >= GrokConfig.BURST_HITS.get()) {
+        if (count >= IsekaiConfig.BURST_HITS.get()) {
             COMBOS.remove(victim.getUUID());
             int cur = charges(victim);
-            if (cur < GrokConfig.BURST_MAX_CHARGES.get()) {
+            if (cur < IsekaiConfig.BURST_MAX_CHARGES.get()) {
                 setCharges(victim, cur + 1, true);
                 victim.level().playSound(null, victim.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6f, 1.8f);
             }
@@ -150,7 +150,7 @@ public final class ComboBurst {
 
     // ---------- กดใช้ ----------
     public static void activate(ServerPlayer p) {
-        if (!GrokConfig.BURST_ENABLED.get() || !p.isAlive() || p.isSpectator()) return;
+        if (!IsekaiConfig.BURST_ENABLED.get() || !p.isAlive() || p.isSpectator()) return;
         int cur = charges(p);
         if (cur <= 0 || !EpicFightCompat.hasPassive(p)) return;
         long now = System.currentTimeMillis();
@@ -162,7 +162,7 @@ public final class ComboBurst {
 
         ServerLevel level = p.serverLevel();
         Vec3 c = p.position();
-        double r = GrokConfig.BURST_RADIUS.get(), kb = GrokConfig.BURST_KNOCKBACK.get();
+        double r = IsekaiConfig.BURST_RADIUS.get(), kb = IsekaiConfig.BURST_KNOCKBACK.get();
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
                 e -> e != p && e.isAlive() && !(e instanceof Player pl && (pl.isSpectator() || pl.isCreative()))
                         && e.distanceToSqr(p) <= r * r);
@@ -174,14 +174,14 @@ public final class ComboBurst {
             t.setDeltaMovement(d.x * kb * falloff, 0.45 + 0.2 * falloff, d.z * kb * falloff);
             t.hurtMarked = true;
             t.hasImpulse = true;
-            if (GrokConfig.BURST_KNOCKDOWN.get()) KNOCKDOWNS.add(new Pending(t, 4));
+            if (IsekaiConfig.BURST_KNOCKDOWN.get()) KNOCKDOWNS.add(new Pending(t, 4));
         }
 
         playEffect(level, c);
     }
 
     private static void playEffect(ServerLevel level, Vec3 c) {
-        float r = (float) (double) GrokConfig.BURST_RADIUS.get();
+        float r = (float) (double) IsekaiConfig.BURST_RADIUS.get();
         com.example.isekaistatus.core.BurstShatterEntity.spawn(level, c, r);
         // ฝุ่นที่ถูกคลื่นกระแทกปัดออก
         for (int i = 0; i < 36; i++) {

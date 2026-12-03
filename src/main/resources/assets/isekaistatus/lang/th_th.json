@@ -1,12 +1,10 @@
 {
   "key.category.isekaistatus": "Isekai Status Mod",
-  "key.isekaistatus.open_status": "เปิด/ปิดหน้าต่างสถานะ",
   "itemGroup.isekaistatus": "คริสตัลจุดเกิดต่างโลก",
   "block.isekaistatus.crystal_cyber": "แท่งเหล็กจุดเกิด โลกไซเบอร์",
   "block.isekaistatus.crystal_fantasy": "คริสตัลจุดเกิด โลกแฟนตาซี",
   "block.isekaistatus.crystal_demon": "คริสตัลจุดเกิด โลกเทพ/ปีศาจ",
   "block.isekaistatus.crystal_monster": "ศิลาอักขระจุดเกิด โลกมอนสเตอร์",
-  "pv.activation.isekai_grok": "Grok (สั่งด้วยเสียง)",
   "block.isekaistatus.crystal_part": "คริสตัลจุดเกิด (ส่วนบน)",
   "item.isekaistatus.arena_core": "แกนสนามประลอง (Arena Core)",
   "entity.isekaistatus.arena_core": "แกนสนามประลอง",

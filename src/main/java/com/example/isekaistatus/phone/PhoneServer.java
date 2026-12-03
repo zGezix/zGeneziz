@@ -1,7 +1,6 @@
 package com.example.isekaistatus.phone;
 
 import com.example.isekaistatus.arena.ArenaData;
-import com.example.isekaistatus.grok.VoiceCommandService;
 import com.example.isekaistatus.network.ModMessages;
 import com.example.isekaistatus.network.PhoneDataS2CPacket;
 import com.example.isekaistatus.spawn.CrystalType;
@@ -72,16 +71,11 @@ public final class PhoneServer {
             players.sort(String::compareToIgnoreCase);
         }
         Corners c = CORNERS.get(p.getUUID());
-        ModMessages.sendToPlayer(new PhoneDataS2CPacket(open, op, VoiceCommandService.canUse(p), arenas, teams, players,
+        ModMessages.sendToPlayer(new PhoneDataS2CPacket(open, op, arenas, teams, players,
                 c == null ? null : c.a(), c == null ? null : c.b(), presets), p);
     }
 
     public static void handle(ServerPlayer p, String action, String a, String b, int n1, int n2) {
-        if (action.equals("grok")) {
-            String text = a.trim();
-            if (!text.isEmpty()) VoiceCommandService.handleText(p, text.length() > 200 ? text.substring(0, 200) : text);
-            return;
-        }
         if (action.equals("refresh")) {
             sendData(p, false);
             return;

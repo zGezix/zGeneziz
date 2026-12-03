@@ -1,7 +1,7 @@
 package com.example.isekaistatus.spawn;
 
 import com.example.isekaistatus.IsekaiStatusMod;
-import com.example.isekaistatus.config.GrokConfig;
+import com.example.isekaistatus.config.IsekaiConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -57,7 +57,7 @@ public final class RespawnHandler {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDeath(LivingDeathEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!GrokConfig.RESPAWN_ENABLED.get() || player.isSpectator()) return;
+        if (!IsekaiConfig.RESPAWN_ENABLED.get() || player.isSpectator()) return;
         if (player.level().getLevelData().isHardcore()) return;
 
         PlayerTeam team = player.getScoreboard().getPlayersTeam(player.getScoreboardName());
@@ -71,7 +71,7 @@ public final class RespawnHandler {
 
         GameType prev = player.gameMode.getGameModeForPlayer();
         if (prev == GameType.SPECTATOR) prev = GameType.SURVIVAL;
-        int ticks = GrokConfig.SPECTATOR_SECONDS.get() * 20;
+        int ticks = IsekaiConfig.SPECTATOR_SECONDS.get() * 20;
         PENDING.put(player.getUUID(), new Pending(ticks, prev));
 
         CompoundTag tag = new CompoundTag();

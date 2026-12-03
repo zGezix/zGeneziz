@@ -1,7 +1,7 @@
 package com.example.isekaistatus;
 
 import com.example.isekaistatus.config.ClientSettings;
-import com.example.isekaistatus.config.GrokConfig;
+import com.example.isekaistatus.config.IsekaiConfig;
 import com.example.isekaistatus.network.ModMessages;
 import com.example.isekaistatus.spawn.ModBlocks;
 import com.mojang.logging.LogUtils;
@@ -25,7 +25,7 @@ public class IsekaiStatusMod {
         ModBlocks.register(modEventBus);
         com.example.isekaistatus.core.ModEntities.register(modEventBus);
 
-        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, GrokConfig.SPEC, "isekaistatus-common.toml");
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, IsekaiConfig.SPEC, "isekaistatus-common.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientSettings.SPEC, "isekaistatus-client.toml");
 
         modEventBus.addListener(this::commonSetup);
@@ -43,12 +43,12 @@ public class IsekaiStatusMod {
         if (ModList.get().isLoaded("plasmovoice")) {
             try {
                 com.example.isekaistatus.voice.VoiceAddonLoader.load();
-                LOGGER.info("[IsekaiStatus] Plasmo Voice found - Grok voice activation enabled");
+                LOGGER.info("[IsekaiStatus] Plasmo Voice found - Datapad phone calls enabled");
             } catch (Throwable t) {
                 LOGGER.error("[IsekaiStatus] Failed to load Plasmo Voice addon (check Plasmo Voice version)", t);
             }
         } else {
-            LOGGER.info("[IsekaiStatus] Plasmo Voice not installed - only /grok <text> is available");
+            LOGGER.info("[IsekaiStatus] Plasmo Voice not installed - Datapad calls have no voice");
         }
     }
 
