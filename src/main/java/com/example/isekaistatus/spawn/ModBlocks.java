@@ -75,7 +75,7 @@ public final class ModBlocks {
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.isekaistatus"))
-            .icon(() -> new ItemStack(PHONE.get()))
+            .icon(() -> new ItemStack(CRYSTAL_ITEMS.get(CrystalType.FANTASY).get()))
             .displayItems((params, output) -> {
                 output.accept(com.example.isekaistatus.core.ModEntities.ARENA_CORE_ITEM.get());
                 output.accept(PHONE.get());

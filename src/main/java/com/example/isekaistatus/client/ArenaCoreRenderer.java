@@ -17,12 +17,15 @@ import java.util.Random;
 
 /**
  * Core กลางสนาม + โดมพลังงานไซไฟตอนกาง
- * ไทม์ไลน์ (tick): 0-14 ตกพื้น/กางออก · 15-55 โดมไต่ขึ้นจากพื้นถึงยอด · 55-95 ค้างไว้ · 95-130 จางหาย
+ * ไทม์ไลน์ (tick): 0-14 ตกพื้น/กางออก · 15-55 โดมไต่ขึ้น · 55-90 ค้าง · 90-120 โดมจาง + Core ลอยขึ้น
+ *                 118 ระเบิด · 118-170 เศษล้อมรอบเป็นวงแล้วหดหาย · 172 entity หายไป
  * ระหว่างโดมอยู่มีสายฟ้าวิ่งบนผิวโดม + สายฟ้าจากยอดโดมลงมาที่ Core
  */
 public class ArenaCoreRenderer extends EntityRenderer<ArenaCoreEntity> {
     private static final ResourceLocation TEX = new ResourceLocation("minecraft", "textures/block/iron_block.png");
     private static final int LAT = 12, LON = 36;
+    public static final float EXPLODE = 118f;
+    private static final int FRAGMENTS = 18;
 
     public ArenaCoreRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -44,23 +47,57 @@ public class ArenaCoreRenderer extends EntityRenderer<ArenaCoreEntity> {
         float age = (e.level().getGameTime() - e.deployTime()) + pt;
         float t = e.level().getGameTime() + pt;
 
-        // ---- ตัว Core ----
-        float unfold = ArenaCoreEntity.easeOut((age - 4f) / 12f);
-        float hover = age < 40 ? 0.35f * (float) Math.sin(Mth.clamp(age / 40f, 0, 1) * Math.PI) : 0f;
-        float spinBoost = age < 60 ? (60 - Math.max(age, 0)) * 0.25f : 0f;
-        ps.pushPose();
-        ps.translate(0, 0.02 + hover, 0);
-        ps.scale(1.6f, 1.6f, 1.6f);
-        float glow = age < 60 ? 1f : 0.7f + 0.3f * (float) Math.sin(t * 0.12f);
-        HexCoreModel.render(ps, buf, light, t * (1.2f + spinBoost), unfold, glow);
-        ps.popPose();
+        // ---- ตัว Core: กาง → ค้าง → ลอยขึ้น → ระเบิด → เศษล้อมรอบแล้วหาย ----
+        if (age < EXPLODE) {
+            float unfold = ArenaCoreEntity.easeOut((age - 4f) / 12f);
+            float riseUp = age > 90 ? ArenaCoreEntity.easeOut((age - 90f) / (EXPLODE - 90f)) : 0f;
+            float hover = age < 40 ? 0.35f * (float) Math.sin(Mth.clamp(age / 40f, 0, 1) * Math.PI) : 0f;
+            float spin = 1.5f + (age < 60 ? (60 - Math.max(age, 0)) * 0.2f : 0f) + riseUp * 14f;
+            float shake = riseUp > 0.6f ? (float) Math.sin(t * 3.1f) * 0.03f * riseUp : 0f;
+            ps.pushPose();
+            ps.translate(shake, 0.02 + hover + riseUp * 3.5f, -shake);
+            ps.scale(1.6f, 1.6f, 1.6f);
+            HexCoreModel.render(ps, buf, light, t, spin, unfold, 1f + riseUp * 0.5f);
+            ps.popPose();
+        } else {
+            float k = age - EXPLODE;
+            // แสงวาบ
+            if (k < 10) {
+                ps.pushPose();
+                ps.translate(0, 0.02 + 3.5f + 0.5f, 0);
+                HexCoreModel.flash(ps, buf, 0.5f + k * 0.35f, 1f - k / 10f);
+                ps.popPose();
+            }
+            // เศษล้อมรอบเป็นวง หมุนช้าๆ แล้วหดหาย
+            float spread = ArenaCoreEntity.easeOut(k / 22f);
+            float shrink = 1f - Mth.clamp((k - 30f) / 22f, 0f, 1f);
+            if (shrink > 0f) {
+                java.util.Random fr = new java.util.Random(e.getId() * 7919L);
+                for (int i = 0; i < FRAGMENTS; i++) {
+                    float base = i * 360f / FRAGMENTS + fr.nextFloat() * 12f;
+                    float dist = (2.2f + fr.nextFloat() * 1.8f) * spread;
+                    float yOff = (fr.nextFloat() - 0.5f) * 1.2f * spread;
+                    float spinA = fr.nextFloat() * 360f, spinV = 6f + fr.nextFloat() * 10f;
+                    ps.pushPose();
+                    ps.translate(0, 0.02 + 3.5f + 0.5f + yOff - k * 0.01f, 0);
+                    ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(base + k * 1.2f));
+                    ps.translate(0, 0, dist);
+                    ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(spinA + k * spinV));
+                    ps.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(spinA * 0.5f + k * spinV * 0.6f));
+                    float sc = 1.4f * shrink;
+                    ps.scale(sc, sc, sc);
+                    HexCoreModel.fragment(ps, buf, light, shrink);
+                    ps.popPose();
+                }
+            }
+        }
 
         // ---- โดม ----
-        if (age < 0 || age > 130) return;
+        if (age < 0 || age > 125) return;
         float r = Math.max(2f, e.radius());
         float h = Math.max(4f, Math.min(e.height(), r));
         float rise = ArenaCoreEntity.easeOut((age - 15f) / 40f);     // 0..1 ความสูงที่โดมไต่ขึ้น
-        float alpha = age < 95 ? 1f : 1f - (age - 95f) / 35f;
+        float alpha = age < 90 ? 1f : 1f - (age - 90f) / 30f;
         if (rise <= 0f || alpha <= 0f) return;
 
         VertexConsumer vc = buf.getBuffer(RenderType.lightning());
@@ -129,7 +166,7 @@ public class ArenaCoreRenderer extends EntityRenderer<ArenaCoreEntity> {
             }
         }
         // สายฟ้าจากยอดโดมลงมาที่ Core (ตอนโดมขึ้นเต็ม)
-        if (rise > 0.95f && age < 100) {
+        if (rise > 0.95f && age < 90) {
             Vector3f prev = new Vector3f(0, h, 0);
             for (int s = 1; s <= 10; s++) {
                 float yy = h * (1f - s / 10f);

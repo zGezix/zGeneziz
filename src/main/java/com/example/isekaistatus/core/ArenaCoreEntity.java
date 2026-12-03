@@ -26,9 +26,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Arena Core ที่กางออกแล้ว — ตั้งอยู่กลางสนาม
- * ช่วงแรกจะเล่นสายฟ้า + โดมพลังงาน (วาดที่ client) แล้วโดมจางหาย ตัว Core ยังอยู่
- * OP ตี Core = ปิดสนาม / ถ้าสนามถูกลบจากที่อื่น Core จะหายเอง
+ * Arena Core ที่กางออกแล้ว (ชั่วคราว ~9 วินาที)
+ * กางออก → โดมพลังงาน + สายฟ้า (วาดที่ client) → โดมจาง → Core ลอยขึ้น → ระเบิด → เศษล้อมรอบแล้วหายไป
+ * สนามยังอยู่หลัง Core หาย (แก้/ลบได้จาก Arena Core: ย่อ + คลิกขวา)
  */
 public class ArenaCoreEntity extends Entity {
     private static final EntityDataAccessor<Float> RADIUS = SynchedEntityData.defineId(ArenaCoreEntity.class, EntityDataSerializers.FLOAT);
@@ -42,12 +42,14 @@ public class ArenaCoreEntity extends Entity {
         noPhysics = true;
     }
 
-    public static void deploy(ServerLevel level, ServerPlayer owner, BlockPos ground, int radius) {
+    public static void deploy(ServerLevel level, ServerPlayer owner, BlockPos ground, int radius, int height, String wanted) {
         ArenaData data = ArenaData.get(level.getServer());
-        String name;
-        int n = data.all().size() + 1;
-        do { name = "arena" + n++; } while (exists(data, name));
-        int height = Math.max(12, Math.min(radius, 40));
+        String name = wanted == null ? "" : wanted.trim();
+        if (name.isEmpty() || exists(data, name)) {
+            String base = name.isEmpty() ? "arena" : name;
+            int n = name.isEmpty() ? data.all().size() + 1 : 2;
+            do { name = base + n++; } while (exists(data, name));
+        }
         data.put(name, level.dimension(), ground.offset(-radius, -2, -radius), ground.offset(radius, height, radius));
 
         ArenaCoreEntity core = new ArenaCoreEntity(ModEntities.ARENA_CORE.get(), level);
@@ -58,8 +60,8 @@ public class ArenaCoreEntity extends Entity {
         core.entityData.set(DEPLOY_TIME, (int) level.getGameTime());
         level.addFreshEntity(core);
 
-        level.playSound(null, ground, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 2f, 0.7f);
-        level.playSound(null, ground, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 1.5f, 0.6f);
+        level.playSound(null, ground, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 0.8f);
+        level.playSound(null, ground, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.PLAYERS, 0.5f, 0.7f);
         owner.displayClientMessage(Component.literal("§b⬡ สร้างสนามประลอง §f" + name + " §7(รัศมี " + radius + ")"), true);
     }
 
@@ -85,46 +87,30 @@ public class ArenaCoreEntity extends Entity {
         if (!(level() instanceof ServerLevel sl)) return;
         long age = sl.getGameTime() - deployTime();
 
-        // สายฟ้าฟาดรอบขอบโดมช่วงกำลังกาง (ภาพอย่างเดียว ไม่ทำดาเมจ ไม่จุดไฟ)
-        if (age >= 10 && age <= 60 && age % 7 == 3) {
-            float r = radius();
-            double a = random.nextDouble() * Math.PI * 2;
-            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(sl);
-            if (bolt != null) {
-                bolt.moveTo(getX() + Math.cos(a) * r, getY(), getZ() + Math.sin(a) * r);
-                bolt.setVisualOnly(true);
-                sl.addFreshEntity(bolt);
-            }
+        if (age < 60 && age % 3 == 0) {
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 4, 0.6, 0.3, 0.6, 0.15);
         }
-        if (age == 15) sl.playSound(null, blockPosition(), SoundEvents.TRIDENT_THUNDER, SoundSource.PLAYERS, 2f, 1.2f);
-        if (age < 60 && age % 2 == 0) {
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 6, 0.6, 0.3, 0.6, 0.2);
+        if (age == 20) sl.playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6f, 1.3f);
+        if (age == 95) sl.playSound(null, blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.7f, 1.8f);
+        // ลอยขึ้นแล้วระเบิด (ภาพอย่างเดียว ไม่ทำลายบล็อก ไม่ทำดาเมจ)
+        if (age == 118) {
+            double y = getY() + 4.0;
+            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), y, getZ(), 1, 0, 0, 0, 0);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), y, getZ(), 60, 1.2, 0.6, 1.2, 0.5);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), y, getZ(), 30, 0.3, 0.3, 0.3, 0.25);
+            sl.playSound(null, getX(), y, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.45f, 1.5f);
+            sl.playSound(null, getX(), y, getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.8f, 0.7f);
         }
-
-        // สนามถูกลบจากที่อื่น → Core หายเอง
-        if (tickCount % 20 == 0 && !arenaName.isEmpty() && !exists(ArenaData.get(sl.getServer()), arenaName)) {
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.5, getZ(), 30, 0.5, 0.5, 0.5, 0.1);
-            discard();
-        }
+        if (age > 172) discard();
     }
 
     @Override
     public boolean isPickable() {
-        return true;
+        return false;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || isRemoved()) return false;
-        if (source.getEntity() instanceof ServerPlayer p && p.hasPermissions(2)) {
-            ServerLevel sl = (ServerLevel) level();
-            ArenaData.get(sl.getServer()).remove(arenaName);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 60, 1, 0.5, 1, 0.4);
-            sl.playSound(null, blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.5f, 0.8f);
-            p.displayClientMessage(Component.literal("ปิดสนาม " + arenaName + " แล้ว").withStyle(ChatFormatting.GRAY), true);
-            discard();
-            return true;
-        }
         return false;
     }
 

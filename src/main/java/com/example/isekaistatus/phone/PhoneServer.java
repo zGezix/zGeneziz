@@ -122,6 +122,33 @@ public final class PhoneServer {
                 }
             }
             case "corners_clear" -> CORNERS.remove(p.getUUID());
+            case "core_save" -> {
+                ItemStack core = p.getMainHandItem().getItem() instanceof com.example.isekaistatus.core.ArenaCoreItem ? p.getMainHandItem()
+                        : p.getOffhandItem().getItem() instanceof com.example.isekaistatus.core.ArenaCoreItem ? p.getOffhandItem() : ItemStack.EMPTY;
+                if (core.isEmpty()) { fail(p, "ถือ Arena Core ไว้ในมือก่อน"); return; }
+                core.getOrCreateTag().putInt("ArenaRadius", Mth.clamp(n1, 2, 128));
+                core.getOrCreateTag().putInt("ArenaHeight", Mth.clamp(n2, 3, 256));
+                core.getOrCreateTag().putString("ArenaName", clean(a, ""));
+                ok(p, "บันทึกค่า Arena Core แล้ว (รัศมี " + Mth.clamp(n1, 2, 128) + ", สูง " + Mth.clamp(n2, 3, 256) + ")");
+                return;
+            }
+            case "core_apply" -> {
+                ArenaData data = ArenaData.get(p.server);
+                for (ArenaData.Arena ar : data.all()) {
+                    if (!ar.name().equals(a)) continue;
+                    AABB bx = ar.box();
+                    BlockPos c = BlockPos.containing((bx.minX + bx.maxX) / 2, bx.minY + 2, (bx.minZ + bx.maxZ) / 2);
+                    int r = Mth.clamp(n1, 2, 128), h = Mth.clamp(n2, 3, 256);
+                    data.put(ar.name(), ar.dimension(), c.offset(-r, -2, -r), c.offset(r, h, r));
+                    ok(p, "แก้สนาม " + a + " แล้ว (รัศมี " + r + ", สูง " + h + ")");
+                    break;
+                }
+                return;
+            }
+            case "core_remove" -> {
+                if (ArenaData.get(p.server).remove(a)) ok(p, "ลบสนาม " + a + " แล้ว");
+                return;
+            }
             case "team_create" -> {
                 String name = clean(a, "");
                 if (name.isEmpty()) fail(p, "ตั้งชื่อทีมก่อน");

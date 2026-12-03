@@ -30,5 +30,9 @@ public final class ClientPacketHandler {
         else if (p.open) mc.setScreen(new PhoneScreen(p));
     }
 
+    public static void coreConfig(com.example.isekaistatus.network.CoreConfigS2CPacket p) {
+        Minecraft.getInstance().setScreen(new ArenaCoreScreen(p));
+    }
+
     private ClientPacketHandler() {}
 }

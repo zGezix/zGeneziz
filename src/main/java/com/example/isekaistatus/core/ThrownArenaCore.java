@@ -42,7 +42,7 @@ public class ThrownArenaCore extends ThrowableItemProjectile {
         if (level().isClientSide || isRemoved()) return;
         if (getOwner() instanceof ServerPlayer owner && owner.hasPermissions(2) && level() instanceof ServerLevel sl) {
             BlockPos ground = findGround(sl, result.getLocation());
-            ArenaCoreEntity.deploy(sl, owner, ground, ArenaCoreItem.radius(getItem()));
+            ArenaCoreEntity.deploy(sl, owner, ground, ArenaCoreItem.radius(getItem()), ArenaCoreItem.height(getItem()), ArenaCoreItem.name(getItem()));
         }
         discard();
     }

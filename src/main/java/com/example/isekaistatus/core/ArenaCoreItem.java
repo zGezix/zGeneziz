@@ -21,10 +21,9 @@ import java.util.function.Consumer;
 /**
  * Arena Core — อุปกรณ์หกเหลี่ยมไซไฟ
  * คลิกขวา: โยนออกไป → ตกพื้นแล้วกางออก สายฟ้าฟาด โดมพลังงานขึ้นคลุม แล้วสร้างสนามประลอง
- * ย่อ + คลิกขวา: เปลี่ยนขนาดสนาม
+ * ย่อ + คลิกขวา: หน้าตั้งค่า (รัศมี/ความสูง/ชื่อ อิสระ) + แก้หรือลบสนามที่ยืนอยู่
  */
 public class ArenaCoreItem extends Item {
-    public static final int[] RADII = {10, 15, 20, 30, 40};
 
     public ArenaCoreItem(Properties props) {
         super(props);
@@ -33,6 +32,15 @@ public class ArenaCoreItem extends Item {
     public static int radius(ItemStack stack) {
         int r = stack.getOrCreateTag().getInt("ArenaRadius");
         return r <= 0 ? 15 : r;
+    }
+
+    public static int height(ItemStack stack) {
+        int h = stack.getOrCreateTag().getInt("ArenaHeight");
+        return h <= 0 ? 16 : h;
+    }
+
+    public static String name(ItemStack stack) {
+        return stack.getOrCreateTag().getString("ArenaName");
     }
 
     @Override
@@ -45,28 +53,37 @@ public class ArenaCoreItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (player.isShiftKeyDown()) {
-            int cur = radius(stack), next = RADII[0];
-            for (int i = 0; i < RADII.length; i++) if (RADII[i] == cur) next = RADII[(i + 1) % RADII.length];
-            stack.getOrCreateTag().putInt("ArenaRadius", next);
-            sp.displayClientMessage(Component.literal("§b⬡ ขนาดสนาม: §f" + next + " §7บล็อก (รัศมี)"), true);
-            level.playSound(null, player.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5f, 1.6f);
+            // ย่อ + คลิกขวา: เปิดหน้าตั้งค่าสนาม (ตั้งได้อิสระ + แก้/ลบสนามที่ยืนอยู่)
+            com.example.isekaistatus.arena.ArenaData.Arena here = com.example.isekaistatus.arena.ArenaData.get(sp.server)
+                    .find(sp.level().dimension(), sp.position());
+            int hr = 0, hh = 0;
+            String hn = "";
+            if (here != null) {
+                var b = here.box();
+                hn = here.name();
+                hr = (int) Math.round(Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2 - 0.5);
+                hh = (int) Math.round(b.maxY - b.minY - 3);
+            }
+            com.example.isekaistatus.network.ModMessages.sendToPlayer(new com.example.isekaistatus.network.CoreConfigS2CPacket(
+                    radius(stack), height(stack), name(stack), hn, hr, hh), sp);
             return InteractionResultHolder.success(stack);
         }
         ThrownArenaCore thrown = new ThrownArenaCore(level, player);
         thrown.setItem(stack.copyWithCount(1));
         thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0f, 1.1f, 0.5f);
         level.addFreshEntity(thrown);
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 1f, 0.8f);
+        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55f, 0.8f);
         player.getCooldowns().addCooldown(this, 60);
         return InteractionResultHolder.success(stack);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("รัศมีสนาม: " + radius(stack) + " บล็อก").withStyle(ChatFormatting.AQUA));
+        String n = name(stack);
+        tooltip.add(Component.literal("สนาม: " + (n.isEmpty() ? "(ตั้งชื่ออัตโนมัติ)" : n)).withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("รัศมี " + radius(stack) + " · สูง " + height(stack) + " บล็อก").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("คลิกขวา: โยนเพื่อสร้างสนามประลอง").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("ย่อ + คลิกขวา: เปลี่ยนขนาด").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("OP ตี Core กลางสนาม: ปิดสนาม").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.literal("ย่อ + คลิกขวา: ตั้งค่า / แก้หรือลบสนามที่ยืนอยู่").withStyle(ChatFormatting.GRAY));
     }
 
     @Override

@@ -14,71 +14,142 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * โมเดล Arena Core แบบหกเหลี่ยมซ้อน 2 ชั้น (ตามรูปตัวอย่าง) วาดด้วยโค้ด
- * ชั้นในหกเหลี่ยมสูง + ชั้นนอกแยกเป็น 6 ชิ้นมีช่องว่าง + ครีบแหลม 3 อัน + เส้นไฟขาวฟ้าเรือง
- * ขนาดประมาณ 1 บล็อก ฐานอยู่ที่ y = 0 จุดกลางที่ x = z = 0
+ * Arena Core (โฉมใหม่) — หกเหลี่ยมไซไฟหลายชั้น วาดด้วยโค้ด
+ *  ฐานหกเหลี่ยมเข้ม · กำแพงหกเหลี่ยมชั้นใน มีเสาไฟตามมุม · ผลึกพลังงานลอยหมุนตรงกลาง
+ *  วงนอก 6 ชิ้น 2 ชั้นซ้อน + ครีบแหลม 3 อัน · วงแหวนแสงลอยด้านบนหมุนสวน
+ * ขนาดประมาณ 1 บล็อก ฐานที่ y = 0 จุดกลางที่ x = z = 0
  */
 public final class HexCoreModel {
     private static final ResourceLocation METAL = new ResourceLocation("minecraft", "textures/block/iron_block.png");
     private static final ResourceLocation WHITE = new ResourceLocation(IsekaiStatusMod.MOD_ID, "textures/misc/white.png");
+    private static final int FULL = LightTexture.FULL_BRIGHT;
 
     /**
-     * @param spin   องศาหมุนของวงนอก
-     * @param unfold 0 = หุบ, 1 = กางเต็ม (วงนอกขยายออก + ยกขึ้น)
-     * @param glow   ความสว่างเส้นไฟ 0..1
+     * @param time   เวลา (tick) ใช้หมุน/กะพริบ
+     * @param spin   ตัวคูณความเร็วหมุน
+     * @param unfold 0 = หุบ, 1 = กางเต็ม
+     * @param glow   ความสว่างไฟ 0..1+
      */
-    public static void render(PoseStack ps, MultiBufferSource buf, int light, float spin, float unfold, float glow) {
-        // ---- โลหะ ----
-        VertexConsumer metal = buf.getBuffer(RenderType.entityCutoutNoCull(METAL));
-        // ชั้นใน 6 ชิ้น (หกเหลี่ยมสูง ตรงกลางเป็นช่อง)
+    public static void render(PoseStack ps, MultiBufferSource buf, int light, float time, float spin, float unfold, float glow) {
+        float rot = time * spin;
+        float out = 0.48f + unfold * 0.16f;
+        float lift = unfold * 0.05f;
+
+        // ================= โลหะ =================
+        VertexConsumer m = buf.getBuffer(RenderType.entityCutoutNoCull(METAL));
+        // ฐานหกเหลี่ยม
         for (int i = 0; i < 6; i++) {
             ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(i * 60f - spin * 0.5f));
-            ps.translate(0, 0, 0.27);
-            box(metal, ps, -0.16f, 0f, -0.06f, 0.16f, 0.30f, 0.06f, 0xFF6A717A, light);
-            box(metal, ps, -0.17f, 0.30f, -0.07f, 0.17f, 0.34f, 0.07f, 0xFF888F98, light);
+            ps.mulPose(Axis.YP.rotationDegrees(i * 60f));
+            box(m, ps, -0.24f, 0f, 0.02f, 0.24f, 0.05f, 0.40f, 0xFF3A3F47, light);
             ps.popPose();
         }
-        // ชั้นนอก 6 ชิ้นแยกกัน
-        float out = 0.50f + unfold * 0.14f;
+        // กำแพงชั้นใน (หมุนช้า)
         for (int i = 0; i < 6; i++) {
             ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(i * 60f + 30f + spin));
-            ps.translate(0, unfold * 0.06f * (i % 2), out);
-            box(metal, ps, -0.24f, 0f, -0.07f, 0.24f, 0.17f, 0.07f, 0xFF5C636C, light);
-            box(metal, ps, -0.22f, 0.17f, -0.06f, 0.22f, 0.20f, 0.05f, 0xFF7E858F, light);
-            if (i % 2 == 0) { // ครีบแหลมด้านนอก
-                wedge(metal, ps, 0.12f, 0.07f, 0.24f, 0xFF6E757E, light);
-            }
+            ps.mulPose(Axis.YP.rotationDegrees(i * 60f - rot * 0.4f));
+            ps.translate(0, 0, 0.26);
+            box(m, ps, -0.15f, 0.05f, -0.05f, 0.15f, 0.40f, 0.05f, 0xFF646B75, light);
+            box(m, ps, -0.165f, 0.40f, -0.065f, 0.165f, 0.44f, 0.065f, 0xFF8B939D, light);   // ขอบบน
+            box(m, ps, -0.165f, 0.05f, -0.065f, 0.165f, 0.09f, 0.065f, 0xFF4A5059, light);   // ขอบล่าง
+            ps.popPose();
+        }
+        // วงนอก 6 ชิ้น 2 ชั้น
+        for (int i = 0; i < 6; i++) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(i * 60f + 30f + rot));
+            ps.translate(0, lift * (i % 2 == 0 ? 1 : 2), out);
+            box(m, ps, -0.25f, 0.02f, -0.08f, 0.25f, 0.16f, 0.08f, 0xFF555C66, light);
+            box(m, ps, -0.21f, 0.16f, -0.06f, 0.21f, 0.24f, 0.05f, 0xFF7A828C, light);
+            box(m, ps, -0.27f, 0.06f, 0.08f, -0.18f, 0.12f, 0.10f, 0xFF3E434B, light);       // ปลายชิ้น
+            box(m, ps, 0.18f, 0.06f, 0.08f, 0.27f, 0.12f, 0.10f, 0xFF3E434B, light);
+            if (i % 2 == 0) wedge(m, ps, 0.13f, 0.12f, 0.30f, 0xFF6A717B, light);
             ps.popPose();
         }
 
-        // ---- เส้นไฟเรือง ----
-        VertexConsumer em = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
-        int a = (int) (Mth.clamp(glow, 0f, 1f) * 255);
-        int stripe = (a << 24) | 0xE8FBFF, blue = ((a * 3 / 4) << 24) | 0x7FD6FF;
+        // ================= ไฟเรือง =================
+        VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
+        float g = Mth.clamp(glow, 0f, 1.5f);
+        int white = argb(Math.min(1f, g), 0xEAFBFF), cyan = argb(Math.min(1f, g * 0.85f), 0x5CCBFF), soft = argb(Math.min(1f, g * 0.35f), 0x6FD3FF);
         for (int i = 0; i < 6; i++) {
+            // เสาไฟตามมุมกำแพงใน + แถบกลาง
             ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(i * 60f - spin * 0.5f));
-            ps.translate(0, 0, 0.27);
-            box(em, ps, -0.15f, 0.08f, -0.065f, 0.15f, 0.22f, -0.061f, stripe, LightTexture.FULL_BRIGHT); // ด้านในหกเหลี่ยม (ช่องกลางสว่าง)
+            ps.mulPose(Axis.YP.rotationDegrees(i * 60f - rot * 0.4f));
+            ps.translate(0, 0, 0.26);
+            box(e, ps, -0.155f, 0.09f, -0.058f, -0.135f, 0.40f, -0.052f, white, FULL);
+            box(e, ps, -0.13f, 0.22f, -0.058f, 0.13f, 0.25f, -0.052f, cyan, FULL);
+            box(e, ps, -0.12f, 0.441f, -0.02f, 0.12f, 0.446f, 0.02f, white, FULL);
             ps.popPose();
-
+            // เส้นไฟวงนอก
             ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(i * 60f + 30f + spin));
-            ps.translate(0, unfold * 0.06f * (i % 2), out);
-            box(em, ps, -0.20f, 0.201f, -0.015f, 0.20f, 0.206f, 0.015f, stripe, LightTexture.FULL_BRIGHT); // เส้นบน
-            box(em, ps, -0.22f, 0.05f, 0.071f, 0.22f, 0.08f, 0.074f, blue, LightTexture.FULL_BRIGHT);    // เส้นด้านนอก
+            ps.mulPose(Axis.YP.rotationDegrees(i * 60f + 30f + rot));
+            ps.translate(0, lift * (i % 2 == 0 ? 1 : 2), out);
+            box(e, ps, -0.20f, 0.241f, -0.012f, 0.20f, 0.247f, 0.012f, white, FULL);
+            box(e, ps, -0.23f, 0.07f, 0.081f, 0.23f, 0.10f, 0.084f, cyan, FULL);
             ps.popPose();
         }
-        // แสงกลางช่อง
-        box(em, ps, -0.18f, 0.02f, -0.18f, 0.18f, 0.04f, 0.18f, ((a / 2) << 24) | 0xBFF3FF, LightTexture.FULL_BRIGHT);
+        // ผลึกพลังงานตรงกลาง (ลอยขึ้นลง + หมุน + เต้น)
+        ps.pushPose();
+        float bob = 0.03f * Mth.sin(time * 0.12f);
+        ps.translate(0, 0.30 + bob + unfold * 0.08f, 0);
+        ps.mulPose(Axis.YP.rotationDegrees(time * 4f));
+        float pulse = 0.85f + 0.15f * Mth.sin(time * 0.3f);
+        bipyramid(e, ps, 6, 0.09f * pulse, -0.16f, 0f, 0.16f, argb(Math.min(1f, g), 0xF2FDFF), argb(Math.min(1f, g), 0x7FDBFF));
+        bipyramid(e, ps, 6, 0.15f * pulse, -0.24f, 0f, 0.24f, soft, soft);
+        ps.popPose();
+        // วงแหวนแสงลอยด้านบน
+        ps.pushPose();
+        ps.translate(0, 0.62 + unfold * 0.12f, 0);
+        ps.mulPose(Axis.YP.rotationDegrees(-rot * 1.6f));
+        for (int i = 0; i < 12; i++) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(i * 30f));
+            ps.translate(0, 0, 0.30 + unfold * 0.1f);
+            box(e, ps, -0.05f, -0.006f, -0.006f, 0.05f, 0.006f, 0.006f, i % 3 == 0 ? white : cyan, FULL);
+            ps.popPose();
+        }
+        ps.popPose();
+        // แสงพื้นในช่องกลาง
+        box(e, ps, -0.2f, 0.051f, -0.2f, 0.2f, 0.06f, 0.2f, soft, FULL);
+    }
+
+    /** ชิ้นส่วนเศษ (ใช้ตอนระเบิด) */
+    public static void fragment(PoseStack ps, MultiBufferSource buf, int light, float glow) {
+        VertexConsumer m = buf.getBuffer(RenderType.entityCutoutNoCull(METAL));
+        box(m, ps, -0.12f, -0.04f, -0.06f, 0.12f, 0.04f, 0.06f, 0xFF5E656F, light);
+        box(m, ps, -0.09f, 0.04f, -0.04f, 0.09f, 0.06f, 0.03f, 0xFF808892, light);
+        VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
+        box(e, ps, -0.10f, 0.061f, -0.008f, 0.10f, 0.066f, 0.008f, argb(Mth.clamp(glow, 0, 1), 0xEAFBFF), FULL);
+    }
+
+    /** แสงวาบตอนระเบิด */
+    public static void flash(PoseStack ps, MultiBufferSource buf, float size, float alpha) {
+        VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
+        bipyramid(e, ps, 10, size, -size, 0, size, argb(alpha, 0xFFFFFF), argb(alpha * 0.8f, 0x8FE0FF));
+        bipyramid(e, ps, 10, size * 1.6f, -size * 1.6f, 0, size * 1.6f, argb(alpha * 0.35f, 0x4FC3F7), argb(alpha * 0.25f, 0x4FC3F7));
+    }
+
+    private static int argb(float a, int rgb) {
+        return (Mth.clamp((int) (a * 255), 0, 255) << 24) | (rgb & 0xFFFFFF);
+    }
+
+    private static void bipyramid(VertexConsumer vc, PoseStack ps, int sides, float r, float yb, float ym, float yt, int cTip, int cMid) {
+        PoseStack.Pose p = ps.last();
+        float[] top = {0, yt, 0}, bot = {0, yb, 0};
+        for (int i = 0; i < sides; i++) {
+            float a0 = (float) (i * Math.PI * 2 / sides), a1 = (float) ((i + 1) * Math.PI * 2 / sides);
+            float[] p0 = {Mth.cos(a0) * r, ym, Mth.sin(a0) * r}, p1 = {Mth.cos(a1) * r, ym, Mth.sin(a1) * r};
+            quad(vc, p, p1, p0, top, top, cMid, FULL);
+            quad(vc, p, p0, p1, top, top, cTip, FULL);
+            quad(vc, p, p0, p1, bot, bot, cMid, FULL);
+            quad(vc, p, p1, p0, bot, bot, cTip, FULL);
+        }
     }
 
     private static void wedge(VertexConsumer vc, PoseStack ps, float w, float h, float len, int color, int light) {
         PoseStack.Pose p = ps.last();
-        float z0 = 0.07f, z1 = 0.07f + len;
-        float[] l0 = {-w, 0, z0}, r0 = {w, 0, z0}, t0 = {0, h, z0}, tip = {0, h * 0.3f, z1};
+        float z0 = 0.08f, z1 = 0.08f + len;
+        float[] l0 = {-w, 0.02f, z0}, r0 = {w, 0.02f, z0}, t0 = {0, h + 0.02f, z0}, tip = {0, 0.06f, z1};
         quad(vc, p, l0, r0, tip, tip, color, light);
         quad(vc, p, r0, t0, tip, tip, color, light);
         quad(vc, p, t0, l0, tip, tip, color, light);

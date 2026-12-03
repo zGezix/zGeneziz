@@ -103,7 +103,6 @@ public final class ArenaServer {
             key.append(a.name());
             for (ArenaPlayersS2CPacket.Fighter x : f) key.append(x.id()).append(Math.round(x.health() * 2)).append(x.level());
         }
-        playEffects(server, data, fighters);
 
         String k = key.toString();
         if (!k.equals(lastKey) || tick % 40 == 0) {
