@@ -161,11 +161,11 @@ public final class HexCoreModel {
         bipyramid(e, ps, 10, size * 1.6f, -size * 1.6f, 0, size * 1.6f, argb(alpha * 0.35f, 0x4FC3F7), argb(alpha * 0.25f, 0x4FC3F7));
     }
 
-    private static int argb(float a, int rgb) {
+    public static int argb(float a, int rgb) {
         return (Mth.clamp((int) (a * 255), 0, 255) << 24) | (rgb & 0xFFFFFF);
     }
 
-    private static void bipyramid(VertexConsumer vc, PoseStack ps, int sides, float r, float yb, float ym, float yt, int cTip, int cMid) {
+    public static void bipyramid(VertexConsumer vc, PoseStack ps, int sides, float r, float yb, float ym, float yt, int cTip, int cMid) {
         PoseStack.Pose p = ps.last();
         float[] top = {0, yt, 0}, bot = {0, yb, 0};
         for (int i = 0; i < sides; i++) {

@@ -127,18 +127,14 @@ public final class ComboBurst {
     }
 
     private static void playEffect(ServerLevel level, Vec3 c) {
-        MinecraftServer server = level.getServer();
-        if (server.getCommands().getDispatcher().getRoot().getChild("spawnaaaparticle") != null) {
-            var src = server.createCommandSourceStack().withLevel(level).withPosition(c).withRotation(Vec2.ZERO)
-                    .withPermission(4).withSuppressedOutput();
-            float scale = (float) (GrokConfig.BURST_RADIUS.get() / 5.0);
-            server.getCommands().performPrefixedCommand(src, "spawnaaaparticle \"isekaistatus:combo_burst\" "
-                    + String.format(java.util.Locale.ROOT, "%.2f", scale));
-        } else {
-            level.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 1, c.z, 2, 0.3, 0.3, 0.3, 0);
-            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y + 1, c.z, 80, 1.5, 0.5, 1.5, 0.6);
-            level.sendParticles(ParticleTypes.SONIC_BOOM, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
-        }
+        float r = (float) (double) GrokConfig.BURST_RADIUS.get();
+        com.example.isekaistatus.core.BurstShatterEntity.spawn(level, c, r);
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 1, c.z, 60, r * 0.25, 0.6, r * 0.25, 0.25);
+        level.sendParticles(ParticleTypes.SNOWFLAKE, c.x, c.y + 0.5, c.z, 50, r * 0.3, 0.3, r * 0.3, 0.2);
+        level.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.AMETHYST_CLUSTER_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.8f);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.GLASS_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 0.7f);
+        level.playSound(null, c.x, c.y, c.z, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.8f);
     }
 
     // ---------- ล้มนอนหลังกระเด็นไปแล้วนิดนึง ----------

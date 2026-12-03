@@ -28,7 +28,7 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: isekaistatus-v3.0.0-build${{ github.run_number }}
-          name: Isekai Status Mod 3.0.0 (build ${{ github.run_number }})
+          tag_name: isekaistatus-v3.1.0-build${{ github.run_number }}
+          name: Isekai Status Mod 3.1.0 (build ${{ github.run_number }})
           target_commitish: ${{ github.sha }}
-          files: build/libs/isekaistatus-3.0.0.jar
+          files: build/libs/isekaistatus-3.1.0.jar

@@ -75,6 +75,7 @@ public class ClientEvents {
             event.registerEntityRenderer(com.example.isekaistatus.core.ModEntities.THROWN_ARENA_CORE.get(),
                     ThrownArenaCoreRenderer::new);
             event.registerEntityRenderer(com.example.isekaistatus.core.ModEntities.CRYSTAL_BURST.get(), CrystalBurstRenderer::new);
+            event.registerEntityRenderer(com.example.isekaistatus.core.ModEntities.BURST_SHATTER.get(), BurstShatterRenderer::new);
         }
     }
 }

@@ -20,5 +20,6 @@
   "pv.activation.isekai_phone": "Phone",
   "pv.activation.isekai_phone_private": "Phone (private)",
   "key.isekaistatus.call_accept": "Accept call",
-  "key.isekaistatus.call_end": "Hang up / decline"
+  "key.isekaistatus.call_end": "Hang up / decline",
+  "entity.isekaistatus.burst_shatter": "Burst Shatter"
 }
