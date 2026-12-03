@@ -183,8 +183,8 @@ public class DatapadScreen extends Screen {
                     int x = wide ? cx : cx + (i % 2) * (colW + 6);
                     int w = wide ? cw : colW;
                     int fy = wide ? y + 4 * rowH + (i - 8) * rowH : y + (i / 2) * rowH;
-                    String keep = editCard != null ? editCard.getString(keys[i]) : "";
-                    EditBox e = field(x + 52, fy, w - 52, max[i], PROF_LABEL[i], keep);
+                    String initVal = editCard != null ? editCard.getString(keys[i]) : "";
+                    EditBox e = field(x + 52, fy, w - 52, max[i], PROF_LABEL[i], initVal);
                     profFields.add(e);
                     profRects.add(new int[]{x + 52, fy, w - 52});
                 }
