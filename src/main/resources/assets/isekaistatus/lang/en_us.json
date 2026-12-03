@@ -8,5 +8,8 @@
   "block.isekaistatus.crystal_monster": "Monster World Rune Monolith",
   "pv.activation.isekai_grok": "Grok (voice command)",
   "block.isekaistatus.crystal_part": "Spawn Crystal (upper part)",
-  "item.isekaistatus.isekai_phone": "Isekai Phone"
+  "item.isekaistatus.isekai_phone": "Isekai Phone",
+  "item.isekaistatus.arena_core": "Arena Core",
+  "entity.isekaistatus.arena_core": "Arena Core",
+  "entity.isekaistatus.thrown_arena_core": "Arena Core"
 }

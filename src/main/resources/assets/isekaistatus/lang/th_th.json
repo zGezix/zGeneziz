@@ -8,5 +8,8 @@
   "block.isekaistatus.crystal_monster": "ศิลาอักขระจุดเกิด โลกมอนสเตอร์",
   "pv.activation.isekai_grok": "Grok (สั่งด้วยเสียง)",
   "block.isekaistatus.crystal_part": "คริสตัลจุดเกิด (ส่วนบน)",
-  "item.isekaistatus.isekai_phone": "โทรศัพท์ต่างโลก"
+  "item.isekaistatus.isekai_phone": "โทรศัพท์ต่างโลก",
+  "item.isekaistatus.arena_core": "แกนสนามประลอง (Arena Core)",
+  "entity.isekaistatus.arena_core": "แกนสนามประลอง",
+  "entity.isekaistatus.thrown_arena_core": "แกนสนามประลอง"
 }

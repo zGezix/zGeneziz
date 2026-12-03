@@ -23,6 +23,7 @@ public class IsekaiStatusMod {
         IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
 
         ModBlocks.register(modEventBus);
+        com.example.isekaistatus.core.ModEntities.register(modEventBus);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, GrokConfig.SPEC, "isekaistatus-common.toml");
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientSettings.SPEC, "isekaistatus-client.toml");
