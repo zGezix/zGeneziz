@@ -1152,7 +1152,7 @@ public class DatapadScreen extends Screen {
             Hit h = hits.get(i);
             if (mx >= h.x() && mx < h.x() + h.w() && my >= h.y() && my < h.y() + h.h()) {
                 if (h.clip() && (my < cy || my >= cy + clipH || mx < cx || mx >= cx + cw)) continue;
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4f, 0.4f));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4f, 0.4f));
                 h.run().run();
                 return true;
             }
