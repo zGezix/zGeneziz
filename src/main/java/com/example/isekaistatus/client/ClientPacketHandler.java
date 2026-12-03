@@ -24,5 +24,11 @@ public final class ClientPacketHandler {
         }
     }
 
+    public static void phoneData(com.example.isekaistatus.network.PhoneDataS2CPacket p) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof PhoneScreen s) s.update(p);
+        else if (p.open) mc.setScreen(new PhoneScreen(p));
+    }
+
     private ClientPacketHandler() {}
 }
