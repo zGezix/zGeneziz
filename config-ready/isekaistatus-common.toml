@@ -1,0 +1,59 @@
+# วางไฟล์นี้ใน  <โฟลเดอร์เซิร์ฟเวอร์ หรือ .minecraft>/config/isekaistatus-common.toml
+# (ถ้ามีไฟล์เดิมอยู่แล้วให้ทับได้เลย) — ห้ามแชร์ไฟล์นี้ให้คนอื่น เพราะมี API key
+
+[ai]
+	api_key = "ใส่ API key ของคุณที่นี่"
+	base_url = "https://api.groq.com/openai/v1"
+	model = "llama-3.3-70b-versatile"
+	json_mode = true
+	timeout_seconds = 15
+	assistant_name = "Grok"
+	persona = "คุณคือ Grok ผู้ช่วยประจำโลกต่างมิติ พูดสั้น สุภาพ เป็นกันเอง"
+
+[stt]
+	api_key = ""
+	base_url = "https://api.groq.com/openai/v1"
+	model = "whisper-large-v3-turbo"
+	language = "th"
+	ignore_phrases = ["ขอบคุณที่รับชม", "ซับไตเติ้ลโดย", "Thank you for watching", "Thanks for watching"]
+
+[voice]
+	max_seconds = 10.0
+	min_seconds = 0.3
+	show_heard_text = true
+
+[display]
+	# CHAT / ACTION_BAR / BOTH
+	mode = "CHAT"
+	format = "§b%1$s: §f%2$s"
+	send_tts_to_client = true
+
+[limits]
+	commands_per_minute = 6
+	# 2 = เฉพาะ OP, 0 = ทุกคน
+	use_permission_level = 2
+	world_action_permission_level = 2
+
+[respawn]
+	enabled = true
+	spectator_seconds = 5
+
+[replies]
+	show_status = "กำลังแสดงหน้าต่างสถานะ"
+	set_time_day = "กำลังปรับเป็นกลางวัน"
+	set_time_night = "กำลังปรับเป็นกลางคืน"
+	set_weather_clear = "กำลังปรับสภาพอากาศให้แจ่มใส"
+	set_weather_rain = "กำลังทำให้ฝนตก"
+	set_weather_thunder = "กำลังเรียกพายุฟ้าคะนอง"
+	unknown = "ไม่เข้าใจคำสั่ง ลองพูดอีกครั้ง"
+	invalid_params = "คำสั่งนี้ใช้ค่าที่ให้มาไม่ได้"
+	no_permission = "คุณไม่มีสิทธิ์ใช้คำสั่งนี้"
+	rate_limited = "สั่งถี่เกินไป รอสักครู่นะ"
+	too_short = "เสียงสั้นเกินไป กดค้างแล้วพูดใหม่อีกครั้ง"
+	not_heard = "ไม่ได้ยินเสียงพูด ลองใหม่อีกครั้ง"
+	timeout = "ระบบตอบช้าเกินไป ลองใหม่อีกครั้ง"
+	error = "ขออภัย ระบบมีปัญหา ลองใหม่ภายหลัง"
+	no_api_key = "ยังไม่ได้ตั้งค่า API key (แจ้งแอดมินเซิร์ฟเวอร์)"
+	listening = "● กำลังฟัง..."
+	processing = "กำลังประมวลผล..."
+	max_length = "ครบเวลาพูดสูงสุดแล้ว ปล่อยปุ่มได้เลย"

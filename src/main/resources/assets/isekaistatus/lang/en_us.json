@@ -1,0 +1,10 @@
+{
+  "key.category.isekaistatus": "Isekai Status Mod",
+  "key.isekaistatus.open_status": "Open/Close Status Window",
+  "itemGroup.isekaistatus": "Isekai Spawn Crystals",
+  "block.isekaistatus.crystal_cyber": "Cyber World Spawn Pillar",
+  "block.isekaistatus.crystal_fantasy": "Fantasy World Spawn Crystal",
+  "block.isekaistatus.crystal_demon": "God/Demon World Spawn Crystal",
+  "block.isekaistatus.crystal_monster": "Monster World Rune Monolith",
+  "pv.activation.isekai_grok": "Grok (voice command)"
+}

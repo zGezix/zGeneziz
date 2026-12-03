@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="isekaistatus"
+version="2.0.0"
+displayName="Isekai Status Mod"
+authors="ธนพัฒน์ พรมวิขัย (Thanapat)"
+description='''
+SAO-style status HUD, world spawn crystals and Grok voice commands for Minecraft 1.20.1.
+'''
+
+[[dependencies.isekaistatus]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.isekaistatus]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.21)"
+    ordering="NONE"
+    side="BOTH"
+
+# ไม่บังคับ: ถ้ามี Plasmo Voice จะเปิดระบบสั่งด้วยเสียง ถ้าไม่มีก็ยังใช้ /grok <ข้อความ> ได้
+[[dependencies.isekaistatus]]
+    modId="plasmovoice"
+    mandatory=false
+    versionRange="[2.1,)"
+    ordering="AFTER"
+    side="BOTH"

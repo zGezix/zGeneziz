@@ -1,0 +1,68 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = '2.0.0'
+group = 'com.example.isekaistatus'
+
+base {
+    archivesName = 'isekaistatus'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                isekaistatus {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            property 'forge.enabledGameTestNamespaces', 'isekaistatus'
+        }
+        server {
+            property 'forge.enabledGameTestNamespaces', 'isekaistatus'
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    // Plasmo Voice API (compileOnly — ไม่ถูกรวมเข้าไปใน jar)
+    maven { url = 'https://repo.plasmoverse.com/releases' }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.2.0'
+
+    // ใช้ตอนคอมไพล์เท่านั้น ตอนเล่นจริงต้องติดตั้ง Plasmo Voice (Forge 1.20.1) ในโฟลเดอร์ mods
+    compileOnly "su.plo.voice.api:server:${plasmo_voice_version}"
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: '1.20.1',
+            mod_version: '2.0.0'
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/mods.toml']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
