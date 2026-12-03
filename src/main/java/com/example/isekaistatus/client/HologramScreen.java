@@ -18,7 +18,7 @@ public class HologramScreen extends Screen {
     private static final String[] MODES = {"หันทิศคงที่", "หมุนรอบตัว", "หันหาคนดู"};
     private final HologramOpenS2CPacket d;
     private String name;
-    private float radius, scale, yaw, height;
+    private float radius, scale, yaw, lift;
     private int mode;
     private boolean showName;
     private int pw, ph, left, top;
@@ -28,7 +28,7 @@ public class HologramScreen extends Screen {
     public HologramScreen(HologramOpenS2CPacket d) {
         super(Component.literal("Hologram"));
         this.d = d;
-        name = d.name; radius = d.radius; scale = d.scale; yaw = d.yaw; height = d.height; mode = d.mode; showName = d.showName;
+        name = d.name; radius = d.radius; scale = d.scale; yaw = d.yaw; lift = d.height; mode = d.mode; showName = d.showName;
     }
 
     private void text(int x, int y, String s) { texts.add(new Object[]{x, y, s}); }
@@ -65,7 +65,7 @@ public class HologramScreen extends Screen {
         y += 10;
         y = stepper(x, y, w, "โผล่เมื่อใกล้", String.format("%.0f บล็อก", radius), () -> radius = Math.max(1, radius - 1), () -> radius = Math.min(48, radius + 1)) - 20 + row;
         y = stepper(x, y, w, "ขนาด", String.format("%.2fx", scale), () -> scale = Math.max(0.25f, scale - 0.25f), () -> scale = Math.min(6, scale + 0.25f)) - 20 + row;
-        y = stepper(x, y, w, "ความสูงลอย", String.format("%.1f", height), () -> height = Math.max(-2, height - 0.5f), () -> height = Math.min(12, height + 0.5f)) - 20 + row;
+        y = stepper(x, y, w, "ความสูงลอย", String.format("%.1f", lift), () -> lift = Math.max(-2, lift - 0.5f), () -> lift = Math.min(12, lift + 0.5f)) - 20 + row;
         text(x, y + 4, "§7การหัน");
         btn(x + 60, y, w - 60, 16, MODES[mode], FlatButton.Style.GHOST, () -> { mode = (mode + 1) % 3; rebuildWidgets(); });
         y += row;
@@ -75,7 +75,7 @@ public class HologramScreen extends Screen {
         btn(x, y, w, 16, showName ? "แสดงชื่อ: เปิด" : "แสดงชื่อ: ปิด", showName ? FlatButton.Style.NORMAL : FlatButton.Style.GHOST, () -> { showName = !showName; rebuildWidgets(); });
         y += 22;
         btn(x, y, w, 18, "บันทึก", FlatButton.Style.PRIMARY, () -> {
-            ModMessages.sendToServer(new HologramSaveC2SPacket(new HologramOpenS2CPacket(d.pos, name, radius, scale, yaw, height, mode, showName)));
+            ModMessages.sendToServer(new HologramSaveC2SPacket(new HologramOpenS2CPacket(d.pos, name, radius, scale, yaw, lift, mode, showName)));
             onClose();
         });
     }
