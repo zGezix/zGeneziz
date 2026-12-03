@@ -14,5 +14,6 @@
   "key.isekaistatus.burst": "Counter Burst",
   "skill.isekaistatus.counter_burst": "Counter Burst",
   "skill.isekaistatus.counter_burst.tooltip": "Taking a combo charges a Counter Burst. Press the Counter Burst key to release a shockwave that knocks nearby enemies down. Grants a brief invulnerability.",
-  "item.isekaistatus.arena_crystal": "Arena Crystal"
+  "item.isekaistatus.arena_crystal": "Arena Crystal",
+  "entity.isekaistatus.crystal_burst": "Crystal Burst"
 }

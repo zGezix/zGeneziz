@@ -14,5 +14,6 @@
   "key.isekaistatus.burst": "ระเบิดคลื่นพลัง (Counter Burst)",
   "skill.isekaistatus.counter_burst": "ระเบิดคลื่นพลัง",
   "skill.isekaistatus.counter_burst.tooltip": "โดนคอมโบจะได้ชาร์จ เก็บไว้ใช้ทีหลังได้ กดปุ่ม Counter Burst เพื่อระเบิดคลื่นพลังผลักศัตรูรอบตัวให้ล้มนอน และอมตะชั่วครู่",
-  "item.isekaistatus.arena_crystal": "คริสตัลสนาม"
+  "item.isekaistatus.arena_crystal": "คริสตัลสนาม",
+  "entity.isekaistatus.crystal_burst": "คริสตัลแตก"
 }

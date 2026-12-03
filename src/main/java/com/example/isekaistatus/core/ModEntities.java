@@ -22,6 +22,10 @@ public final class ModEntities {
             () -> EntityType.Builder.<ArenaCoreEntity>of(ArenaCoreEntity::new, MobCategory.MISC)
                     .sized(1.4f, 0.8f).clientTrackingRange(16).updateInterval(20).fireImmune().build("arena_core"));
 
+    public static final RegistryObject<EntityType<CrystalBurstEntity>> CRYSTAL_BURST = ENTITIES.register("crystal_burst",
+            () -> EntityType.Builder.<CrystalBurstEntity>of(CrystalBurstEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(20).fireImmune().noSave().build("crystal_burst"));
+
     public static final RegistryObject<Item> ARENA_CORE_ITEM = ModBlocks.ITEMS.register("arena_core",
             () -> new ArenaCoreItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 

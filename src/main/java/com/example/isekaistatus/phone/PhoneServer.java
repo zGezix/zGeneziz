@@ -94,6 +94,7 @@ public final class PhoneServer {
                 BlockPos c = p.blockPosition();
                 ArenaData.get(p.server).put(name, p.level().dimension(), c.offset(-r, -2, -r), c.offset(r, h, r));
                 ok(p, "สร้างสนาม " + name + " (รัศมี " + r + ", สูง " + h + ") แล้ว");
+                com.example.isekaistatus.core.CrystalBurstEntity.spawn(p);
             }
             case "arena_corners" -> {
                 Corners c = CORNERS.get(p.getUUID());
@@ -104,6 +105,7 @@ public final class PhoneServer {
                     ArenaData.get(p.server).put(name, c.dim(), c.a(), c.b());
                     CORNERS.remove(p.getUUID());
                     ok(p, "สร้างสนาม " + name + " จากมุมที่เลือกแล้ว");
+                    com.example.isekaistatus.core.CrystalBurstEntity.spawn(p);
                 }
             }
             case "arena_remove" -> {
