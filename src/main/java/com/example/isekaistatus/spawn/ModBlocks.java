@@ -69,16 +69,16 @@ public final class ModBlocks {
             BLOCK_ENTITIES.register("spawn_crystal", () -> BlockEntityType.Builder.of(SpawnCrystalBlockEntity::new,
                     CRYSTALS.values().stream().map(RegistryObject::get).toArray(Block[]::new)).build(null));
 
-    /** โทรศัพท์ต่างโลก — เครื่องมือแทนการพิมพ์คำสั่ง */
-    public static final RegistryObject<Item> PHONE = ITEMS.register("isekai_phone",
-            () -> new com.example.isekaistatus.phone.PhoneItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    /** คริสตัลสนาม — เครื่องมือจัดการสนามประลอง (แทนโทรศัพท์) */
+    public static final RegistryObject<Item> ARENA_CRYSTAL = ITEMS.register("arena_crystal",
+            () -> new com.example.isekaistatus.phone.ArenaCrystalItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.isekaistatus"))
             .icon(() -> new ItemStack(CRYSTAL_ITEMS.get(CrystalType.FANTASY).get()))
             .displayItems((params, output) -> {
                 output.accept(com.example.isekaistatus.core.ModEntities.ARENA_CORE_ITEM.get());
-                output.accept(PHONE.get());
+                output.accept(ARENA_CRYSTAL.get());
                 CRYSTAL_ITEMS.values().forEach(i -> output.accept(i.get()));
             })
             .build());

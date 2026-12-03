@@ -45,6 +45,16 @@ public final class ComboBurst {
     private static final Map<UUID, Combo> COMBOS = new HashMap<>();
     private static final Map<UUID, Long> COOLDOWN = new HashMap<>();
     private static final List<Pending> KNOCKDOWNS = new ArrayList<>();
+    private static final Map<UUID, Long> IFRAME = new HashMap<>();
+
+    /** i-frame: คนที่เพิ่งกดระเบิดไม่โดนดาเมจชั่วครู่ */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        Long until = IFRAME.get(event.getEntity().getUUID());
+        if (until == null) return;
+        if (System.currentTimeMillis() < until) event.setCanceled(true);
+        else IFRAME.remove(event.getEntity().getUUID());
+    }
 
     public static int charges(ServerPlayer p) {
         return p.getPersistentData().getInt(TAG);
@@ -61,6 +71,7 @@ public final class ComboBurst {
         if (event.isCanceled() || !GrokConfig.BURST_ENABLED.get()) return;
         if (!(event.getEntity() instanceof ServerPlayer victim)) return;
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker) || attacker == victim) return;
+        if (!EpicFightCompat.hasPassive(victim)) return;
         if (GrokConfig.BURST_ONLY_ARENA.get()
                 && ArenaData.get(victim.server).find(victim.level().dimension(), victim.position()) == null) return;
 
@@ -85,12 +96,13 @@ public final class ComboBurst {
     public static void activate(ServerPlayer p) {
         if (!GrokConfig.BURST_ENABLED.get() || !p.isAlive() || p.isSpectator()) return;
         int cur = charges(p);
-        if (cur <= 0) return;
+        if (cur <= 0 || !EpicFightCompat.hasPassive(p)) return;
         long now = System.currentTimeMillis();
         Long cd = COOLDOWN.get(p.getUUID());
         if (cd != null && now - cd < 800) return;
         COOLDOWN.put(p.getUUID(), now);
         setCharges(p, cur - 1, false);
+        IFRAME.put(p.getUUID(), now + (long) (GrokConfig.BURST_IFRAME.get() * 1000));
 
         ServerLevel level = p.serverLevel();
         Vec3 c = p.position();

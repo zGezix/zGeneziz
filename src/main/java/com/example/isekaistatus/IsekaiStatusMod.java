@@ -29,6 +29,13 @@ public class IsekaiStatusMod {
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientSettings.SPEC, "isekaistatus-client.toml");
 
         modEventBus.addListener(this::commonSetup);
+        if (ModList.get().isLoaded("epicfight")) {
+            try {
+                com.example.isekaistatus.combo.ef.EpicFightIntegration.register(modEventBus);
+            } catch (Throwable t) {
+                LOGGER.error("[IsekaiStatus] Could not register Epic Fight skill (version mismatch?)", t);
+            }
+        }
         modEventBus.addListener(this::sendImc);
 
         // โหลด addon ของ Plasmo Voice เฉพาะตอนที่ติดตั้ง Plasmo Voice ไว้

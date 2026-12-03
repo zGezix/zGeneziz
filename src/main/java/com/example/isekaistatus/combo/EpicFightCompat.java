@@ -68,5 +68,16 @@ public final class EpicFightCompat {
         return false;
     }
 
+    /** ผู้เล่นใส่ passive Counter Burst ของ Epic Fight อยู่ไหม (ไม่มี Epic Fight = ถือว่าใส่) */
+    public static boolean hasPassive(net.minecraft.server.level.ServerPlayer p) {
+        if (!ModList.get().isLoaded("epicfight")) return true;
+        if (!com.example.isekaistatus.config.GrokConfig.BURST_REQUIRE_PASSIVE.get()) return true;
+        try {
+            return com.example.isekaistatus.combo.ef.EpicFightIntegration.isEquipping(p);
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
     private EpicFightCompat() {}
 }

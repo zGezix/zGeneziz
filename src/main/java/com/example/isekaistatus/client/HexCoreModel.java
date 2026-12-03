@@ -113,6 +113,31 @@ public final class HexCoreModel {
         box(e, ps, -0.2f, 0.051f, -0.2f, 0.2f, 0.06f, 0.2f, soft, FULL);
     }
 
+    /** คริสตัลสนาม (ไอเทมจัดการสนาม): ผลึกฟ้า + เปลือกเรือง + วงแหวนโคจร 2 วง */
+    public static void crystal(PoseStack ps, MultiBufferSource buf, float time, float glow) {
+        VertexConsumer e = buf.getBuffer(RenderType.entityTranslucentEmissive(WHITE));
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(time * 3f));
+        bipyramid(e, ps, 6, 0.14f, -0.30f, 0.02f, 0.34f, argb(glow, 0xEAFBFF), argb(glow, 0x4FB8FF));
+        bipyramid(e, ps, 6, 0.22f, -0.40f, 0.02f, 0.46f, argb(0.25f * glow, 0x6FD3FF), argb(0.2f * glow, 0x2A7BFF));
+        ps.popPose();
+        for (int ring = 0; ring < 2; ring++) {
+            ps.pushPose();
+            ps.mulPose(Axis.ZP.rotationDegrees(ring == 0 ? 20f : -25f));
+            ps.mulPose(Axis.YP.rotationDegrees(time * (ring == 0 ? 5f : -4f)));
+            int col = argb(glow * 0.9f, ring == 0 ? 0xB8ECFF : 0x5CCBFF);
+            for (int i = 0; i < 16; i++) {
+                if (i % 4 == 3) continue;
+                ps.pushPose();
+                ps.mulPose(Axis.YP.rotationDegrees(i * 22.5f));
+                ps.translate(0, 0, 0.32 + ring * 0.05);
+                box(e, ps, -0.05f, -0.005f, -0.005f, 0.05f, 0.005f, 0.005f, col, FULL);
+                ps.popPose();
+            }
+            ps.popPose();
+        }
+    }
+
     /** ชิ้นส่วนเศษ (ใช้ตอนระเบิด) */
     public static void fragment(PoseStack ps, MultiBufferSource buf, int light, float glow) {
         VertexConsumer m = buf.getBuffer(RenderType.entityCutoutNoCull(METAL));

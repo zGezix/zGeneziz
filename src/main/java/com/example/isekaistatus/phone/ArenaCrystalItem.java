@@ -17,11 +17,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * โทรศัพท์ต่างโลก: คลิกขวาที่อากาศ = เปิดหน้าจอโทรศัพท์
+ * คริสตัลสนาม (แทนโทรศัพท์): คลิกขวาที่อากาศ = เปิดหน้าจัดการสนาม
  * OP คลิกขวาที่บล็อก = เลือกมุมสนามประลอง (มุม 1 → มุม 2 สลับกัน)
  */
-public class PhoneItem extends Item {
-    public PhoneItem(Properties props) {
+public class ArenaCrystalItem extends Item {
+    public ArenaCrystalItem(Properties props) {
         super(props);
     }
 
@@ -50,8 +50,18 @@ public class PhoneItem extends Item {
     }
 
     @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.example.isekaistatus.client.ArenaCrystalItemRenderer.get();
+            }
+        });
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("คลิกขวา: เปิดโทรศัพท์").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("คลิกขวา: เปิดหน้าจัดการสนาม").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("OP คลิกขวาที่บล็อก: เลือกมุมสนามประลอง").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

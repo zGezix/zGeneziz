@@ -8,9 +8,11 @@
   "block.isekaistatus.crystal_monster": "ศิลาอักขระจุดเกิด โลกมอนสเตอร์",
   "pv.activation.isekai_grok": "Grok (สั่งด้วยเสียง)",
   "block.isekaistatus.crystal_part": "คริสตัลจุดเกิด (ส่วนบน)",
-  "item.isekaistatus.isekai_phone": "โทรศัพท์ต่างโลก",
   "item.isekaistatus.arena_core": "แกนสนามประลอง (Arena Core)",
   "entity.isekaistatus.arena_core": "แกนสนามประลอง",
   "entity.isekaistatus.thrown_arena_core": "แกนสนามประลอง",
-  "key.isekaistatus.burst": "ระเบิดคลื่นพลัง (Counter Burst)"
+  "key.isekaistatus.burst": "ระเบิดคลื่นพลัง (Counter Burst)",
+  "skill.isekaistatus.counter_burst": "ระเบิดคลื่นพลัง",
+  "skill.isekaistatus.counter_burst.tooltip": "โดนคอมโบจะได้ชาร์จ เก็บไว้ใช้ทีหลังได้ กดปุ่ม Counter Burst เพื่อระเบิดคลื่นพลังผลักศัตรูรอบตัวให้ล้มนอน และอมตะชั่วครู่",
+  "item.isekaistatus.arena_crystal": "คริสตัลสนาม"
 }

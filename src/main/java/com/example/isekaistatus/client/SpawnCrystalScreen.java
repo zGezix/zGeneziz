@@ -21,6 +21,7 @@ public class SpawnCrystalScreen extends Screen {
     private static final int PER_PAGE = 10, PANEL_W = 260, PANEL_H = 214;
 
     private CrystalInfoS2CPacket info;
+    private final long openedAt = System.currentTimeMillis();
     private int page = 0;
 
     public SpawnCrystalScreen(CrystalInfoS2CPacket info) {
@@ -59,22 +60,21 @@ public class SpawnCrystalScreen extends Screen {
             boolean missing = !info.allTeams.contains(team);
             String label = (assigned ? "§a✔ " : "§8□ ") + "§f" + team + (missing ? " §c(ทีมถูกลบแล้ว)" : "");
             int col = i % 2, row = i / 2;
-            Button btn = Button.builder(Component.literal(label),
-                            b -> ModMessages.sendToServer(new CrystalTeamC2SPacket(info.pos, team, !assigned)))
-                    .bounds(left + 12 + col * 120, top + 64 + row * 24, 116, 20).build();
+            FlatButton btn = new FlatButton(left + 12 + col * 120, top + 64 + row * 24, 116, 20, label,
+                    assigned ? FlatButton.Style.PRIMARY : FlatButton.Style.NORMAL,
+                    b -> ModMessages.sendToServer(new CrystalTeamC2SPacket(info.pos, team, !assigned)));
             boolean full = !assigned && info.assignedTeams.size() >= SpawnCrystalData.MAX_TEAMS;
             btn.active = info.canEdit && !full && !(missing && !assigned);
             addRenderableWidget(btn);
         }
 
         if (pages > 1) {
-            addRenderableWidget(Button.builder(Component.literal("<"), b -> { page = Math.max(0, page - 1); rebuildWidgets(); })
-                    .bounds(left + 12, top + PANEL_H - 30, 20, 20).build()).active = page > 0;
-            addRenderableWidget(Button.builder(Component.literal(">"), b -> { page++; rebuildWidgets(); })
-                    .bounds(left + 36, top + PANEL_H - 30, 20, 20).build()).active = page < pages - 1;
+            addRenderableWidget(new FlatButton(left + 12, top + PANEL_H - 30, 20, 20, "<", FlatButton.Style.GHOST,
+                    b -> { page = Math.max(0, page - 1); rebuildWidgets(); })).active = page > 0;
+            addRenderableWidget(new FlatButton(left + 36, top + PANEL_H - 30, 20, 20, ">", FlatButton.Style.GHOST,
+                    b -> { page++; rebuildWidgets(); })).active = page < pages - 1;
         }
-        addRenderableWidget(Button.builder(Component.literal("ปิด"), b -> onClose())
-                .bounds(left + PANEL_W - 72, top + PANEL_H - 30, 60, 20).build());
+        addRenderableWidget(new FlatButton(left + PANEL_W - 72, top + PANEL_H - 30, 60, 20, "ปิด", FlatButton.Style.NORMAL, b -> onClose()));
     }
 
     @Override
@@ -84,10 +84,8 @@ public class SpawnCrystalScreen extends Screen {
         CrystalType type = CrystalType.byId(info.crystalType);
         int accent = 0xFF000000 | type.color;
 
-        g.fill(left, top, left + PANEL_W, top + PANEL_H, 0xE00A192F);
-        g.renderOutline(left, top, PANEL_W, PANEL_H, accent);
-        g.fill(left + 8, top + 8, left + PANEL_W - 8, top + 24, (accent & 0x00FFFFFF) | 0x55000000);
-        g.drawCenteredString(font, "§l✦ จุดเกิด: " + type.displayName + " ✦", left + PANEL_W / 2, top + 12, 0xFFFFFF);
+        UiTheme.panel(g, font, left, top, PANEL_W, PANEL_H, "✦ จุดเกิด: " + type.displayName, openedAt);
+        g.fill(left + 8, top + 27, left + PANEL_W - 8, top + 28, accent);
 
         String assigned = info.assignedTeams.isEmpty() ? "§7(ยังไม่มีทีม)" : "§e" + String.join("§7, §e", info.assignedTeams);
         g.drawString(font, "ทีมที่เกิดที่นี่ (" + info.assignedTeams.size() + "/" + SpawnCrystalData.MAX_TEAMS + "): ", left + 12, top + 32, 0xBFD4E6, false);

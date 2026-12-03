@@ -27,6 +27,7 @@ public class ArenaCoreScreen extends Screen {
     private int radius, height;
     private int pw, ph, left, top;
     private final List<Object[]> texts = new ArrayList<>();
+    private final long openedAt = System.currentTimeMillis();
 
     public ArenaCoreScreen(CoreConfigS2CPacket info) {
         super(Component.literal("Arena Core"));
@@ -50,7 +51,7 @@ public class ArenaCoreScreen extends Screen {
 
     @Override
     protected void init() {
-        pw = 250;
+        pw = 270;
         ph = info.hereName.isEmpty() ? 182 : 232;
         left = (width - pw) / 2;
         top = (height - ph) / 2;
@@ -103,12 +104,8 @@ public class ArenaCoreScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float pt) {
         renderBackground(g);
-        int r = left + pw, b = top + ph;
-        g.fill(left - 3, top - 3, r + 3, b + 3, 0xFF07111F);
-        g.fill(left - 1, top - 1, r + 1, b + 1, 0xFF2A6FB0);
-        g.fillGradient(left, top, r, b, 0xFF0F2747, 0xFF071426);
-        g.drawString(font, "§l⬡ ARENA CORE", left + 12, top + 10, 0xFFFFFFFF, false);
-        g.fill(left + 10, top + 22, r - 10, top + 23, 0x664FC3F7);
+        UiTheme.panel(g, font, left, top, pw, ph, "⬡ ARENA CORE", openedAt);
+        UiTheme.card(g, left + 10, top + 32, 60, 120);
 
         // โมเดล Core หมุนโชว์ด้านซ้าย
         float t = (minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0) + pt;
