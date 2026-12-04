@@ -100,7 +100,7 @@ public class HologramScreen extends Screen {
         });
         y += row;
         btn(x, y, 90, 16, slim ? "แขน: เล็ก" : "แขน: ปกติ", FlatButton.Style.GHOST, () -> { slim = !slim; rebuildWidgets(); });
-        text(x + 96, y + 4, "§8หรือลากสกิน .png / โฟลเดอร์ Figura มาวาง");
+        text(x + 96, y + 4, "§8ลากสกิน .png (ถึง 1024x1024) / โฟลเดอร์ Figura มาวาง");
         y += row + 2;
         y = stepper(x, y, w, "โผล่เมื่อใกล้", String.format("%.0f บล็อก", radius), () -> radius = Math.max(1, radius - 1), () -> radius = Math.min(48, radius + 1)) - 20 + row;
         y = stepper(x, y, w, "ขนาด", String.format("%.2fx", scale), () -> scale = Math.max(0.25f, scale - 0.25f), () -> scale = Math.min(6, scale + 0.25f)) - 20 + row;
@@ -224,11 +224,15 @@ public class HologramScreen extends Screen {
                 } else if (n.endsWith(".png")) {
                     byte[] b = Files.readAllBytes(p);
                     try (NativeImage img = NativeImage.read(new ByteArrayInputStream(b))) {
-                        if (img.getWidth() != 64 || img.getHeight() != 64) { status("§cสกินต้องเป็นขนาด 64x64"); continue; }
+                        int iw = img.getWidth(), ih = img.getHeight();
+                        // สกิน HD: สี่เหลี่ยมจัตุรัส 64/128/256/512/1024 (UV ของโมเดลเป็นสัดส่วน จึงใช้ได้ทุกขนาด)
+                        if (iw != ih || iw < 64 || iw > 1024 || Integer.bitCount(iw) != 1) {
+                            status("§cสกินต้องเป็นจัตุรัส 64 / 128 / 256 / 512 / 1024 px"); continue;
+                        }
                     }
-                    if (b.length > HoloAssets.MAX_SKIN) { status("§cไฟล์สกินใหญ่เกินไป"); continue; }
+                    if (b.length > HoloAssets.MAX_SKIN) { status("§cไฟล์สกินใหญ่เกิน 4MB"); continue; }
                     uploadSkin(b, slim);
-                    status("§aใส่สกินจากไฟล์แล้ว");
+                    status("§aใส่สกินจากไฟล์แล้ว (" + b.length / 1024 + " KB — ใหญ่ๆ อาจอัปโหลดสักครู่)");
                 } else if (n.endsWith(".moon") || n.endsWith(".nbt")) {
                     uploadFig(NbtIo.readCompressed(Files.newInputStream(p)));
                 } else status("§cรองรับเฉพาะ .png / โฟลเดอร์ Figura / .moon");

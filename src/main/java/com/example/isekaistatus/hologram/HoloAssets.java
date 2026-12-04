@@ -29,7 +29,7 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = IsekaiStatusMod.MOD_ID)
 public final class HoloAssets {
     public static final int KIND_SKIN = 0, KIND_FIGURA = 1, KIND_CLEAR = 2;
-    public static final int CHUNK = 30_000, MAX_SKIN = 64 * 1024, MAX_FIG = 3 * 1024 * 1024;
+    public static final int CHUNK = 30_000, MAX_SKIN = 4 * 1024 * 1024, MAX_FIG = 3 * 1024 * 1024;
 
     private static final class Upload { int kind, total, next; boolean slim; BlockPos pos; final ByteArrayOutputStream buf = new ByteArrayOutputStream(); }
     private static final Map<UUID, Upload> UPLOADS = new HashMap<>();
