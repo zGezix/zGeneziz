@@ -44,6 +44,7 @@ public class ClientEvents {
 
         @SubscribeEvent
         public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
+            event.registerAbove(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PLAYER_HEALTH.id(), "isekai_hud", IsekaiHud.INSTANCE);
             event.registerAboveAll("counter_burst", BurstHud.INSTANCE);
             event.registerAboveAll("death_fx", DeathScreenOverlay.INSTANCE);
             event.registerAboveAll("datapad", com.example.isekaistatus.client.datapad.DatapadHud.INSTANCE);
